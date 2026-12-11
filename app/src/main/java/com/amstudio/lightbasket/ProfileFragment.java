@@ -25,7 +25,7 @@ public class ProfileFragment extends Fragment {
 
     private String facebookUrl = "https://www.facebook.com";
     private String instagramUrl = "https://www.instagram.com";
-    private String contactEmail = "support@litebasket.com";
+    private String contactEmail = "support@upmart.com";
     private String aboutUrl = "";
     private String termsUrl = "";
     private String privacyUrl = "";
