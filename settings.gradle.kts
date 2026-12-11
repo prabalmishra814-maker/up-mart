@@ -23,5 +23,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "light shop"
+rootProject.name = "UPmart"
 include(":app")

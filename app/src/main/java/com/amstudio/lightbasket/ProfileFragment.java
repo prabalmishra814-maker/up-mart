@@ -278,7 +278,7 @@ public class ProfileFragment extends Fragment {
                     Intent intent = new Intent(Intent.ACTION_SENDTO);
                     intent.setData(Uri.parse("mailto:"));
                     intent.putExtra(Intent.EXTRA_EMAIL, new String[]{contactEmail});
-                    intent.putExtra(Intent.EXTRA_SUBJECT, "Support Request - Light Shop App");
+                    intent.putExtra(Intent.EXTRA_SUBJECT, "Support Request - UPmart App");
                     startActivity(Intent.createChooser(intent, "Send Email"));
                 } catch (Exception e) {
                     e.printStackTrace();
