@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "611486037764",
+    "firebase_url": "https://light-basket-default-rtdb.firebaseio.com",
+    "project_id": "light-basket",
+    "storage_bucket": "light-basket.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:611486037764:android:f6d0813474e8e785bb8251",
+        "android_client_info": {
+          "package_name": "com.amstudio.lightbasket"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "611486037764-845f5369io6kmcura8dr1r09m4qks6ce.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.amstudio.lightbasket",
+            "certificate_hash": "bbd0b47d709884a1493d20fdff5834eedc6e93ea"
+          }
+        },
+        {
+          "client_id": "611486037764-vb5ado4a5tkrpe339vvaehkre0nskn6v.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCys1wmnffZsXvQWjKT-A0VLfrO6wRwzvM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "611486037764-vb5ado4a5tkrpe339vvaehkre0nskn6v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

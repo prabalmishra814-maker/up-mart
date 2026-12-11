@@ -1,0 +1,13 @@
+- [ ] Update `AndroidManifest.xml` with `launchMode="singleTop"` for main activities
+- [ ] Create `NavigationHelper.java` utility class
+- [ ] Standardize Bottom Navigation in XML layouts:
+    - [ ] `activity_home.xml`
+    - [ ] `activity_category.xml`
+    - [ ] `activity_my_orders.xml`
+    - [ ] `activity_profile.xml`
+- [ ] Update Activity classes to use `NavigationHelper`:
+    - [ ] `HomeActivity.java`
+    - [ ] `CategoryActivity.java`
+    - [ ] `MyOrdersActivity.java`
+    - [ ] `ProfileActivity.java`
+- [ ] Verify navigation and layout on device

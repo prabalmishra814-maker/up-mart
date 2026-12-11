@@ -1,0 +1,5 @@
+- [ ] Add `fitsSystemWindows` to `fragment_category.xml` root
+- [ ] Add `paddingEnd` to `topBar` in `fragment_category.xml`
+- [ ] Standardize header icon container widths to 48dp
+- [ ] Fix cart badge positioning to prevent cut-off
+- [ ] Verify with a fresh screenshot

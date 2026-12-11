@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="primary">#1469E8</color>
+    <color name="secondary">#1469E8</color>
+    <color name="background">#F8F9FA</color>
+    <color name="sidebar_bg">#FAFAFC</color>
+    <color name="selected_bg">#E3F2FD</color>
+    <color name="text_primary">#111827</color>
+    <color name="text_hint">#9CA3AF</color>
+    <color name="text_label">#111827</color>
+    <color name="text_subtitle">#6B7280</color>
+    <color name="divider_color">#E5E7EB</color>
+    <color name="border_color">#E5E7EB</color>
+    <color name="stroke_color">#E5E7EB</color>
+    <color name="card_bg">#FFFFFF</color>
+    <color name="white">#FFFFFFFF</color>
+    <color name="black">#FF000000</color>
+    <color name="nav_unselected">#8A8A8A</color>
+    <color name="nav_active_indicator">#E3F2FD</color>
+    <color name="icon_color">#6B7280</color>
+    <color name="profile_card_bg">#F8F5FF</color>
+    <color name="color_logout">#DC2626</color>
+
+    <!-- UI Accent Colors -->
+    <color name="accent_blue">#1469E8</color>
+    <color name="savings_green">#00A651</color>
+    <color name="primary_yellow">#FFD400</color>
+    <color name="light_grey_bg">#F7F8FA</color>
+    <color name="strikethrough_grey">#9CA3AF</color>
+    <color name="radio_selected">#1769E0</color>
+    <color name="radio_unselected">#D1D5DB</color>
+
+
+    <!-- Order Status Colors -->
+    <color name="status_delivered">#00A651</color>
+    <color name="status_processing">#F59E0B</color>
+    <color name="status_shipped">#1769E0</color>
+    <color name="status_cancelled">#DC2626</color>
+
+    <!-- Banner Gradients -->
+    <color name="banner_start">#7C3AED</color>
+    <color name="banner_end">#9F67FF</color>
+
+    <!-- Category Circle Backgrounds (Pastel) -->
+    <color name="cat_men_bg">#E8F5E9</color>
+    <color name="cat_women_bg">#FCE4EC</color>
+    <color name="cat_electronics_bg">#E3F2FD</color>
+    <color name="cat_home_bg">#FFF3E0</color>
+    <color name="cat_beauty_bg">#F3E5F5</color>
+    <!-- E-commerce palette -->
+    <color name="primary_blue">#2E5BFF</color>
+    <color name="dark_navy">#101828</color>
+    <color name="secondary_gray">#667085</color>
+    <color name="light_gray_bg">#F2F4F7</color>
+    <color name="success_green">#0AAE55</color>
+    <color name="light_green_bg">#E6F4EA</color>
+    <color name="offer_orange">#F59E0B</color>
+    <color name="product_image_bg">#F5F6F8</color>
+    <color name="cart_badge_blue">#1469E8</color>
+    <color name="divider_light">#F2F4F7</color>
+    <color name="tab_selected_blue">#1469E8</color>
+    <color name="tab_unselected">#667085</color>
+    <color name="icon_blue_bg">#E8F1FF</color>
+
+    <!-- New UI Colors -->
+    <color name="logo_yellow">#FFC107</color>
+    <color name="offer_blue">#2E5BFF</color>
+    <color name="timer_red">#FF4D4D</color>
+    <color name="light_bg">#F8F9FA</color>
+    <color name="search_hint_color">#8E8E93</color>
+    <color name="location_gray">#6B7280</color>
+    <color name="telegram_blue">#0088cc</color>
+</resources>

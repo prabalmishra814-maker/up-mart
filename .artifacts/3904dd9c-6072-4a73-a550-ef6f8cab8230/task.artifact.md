@@ -1,0 +1,4 @@
+- `[x]` Fix `SessionManager.java`: Add null checks for `productId`
+- `[x]` Fix `HomeFragment.java`: Add missing IDs to hardcoded products and improve `DealAdapter` safety
+- `[x]` Fix `ProductDetailActivity.java`: Add safety checks for UI population and cart logic
+- `[x]` Verify build and test on device
