@@ -18,6 +18,7 @@ import androidx.core.app.ActivityCompat;
 import com.amstudio.upmart.R;
 import com.amstudio.upmart.api.SessionManager;
 import com.amstudio.upmart.api.SupabaseClient;
+import com.amstudio.upmart.models.StoreDeliveryConfig;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
@@ -582,5 +583,231 @@ public class LocationAddressHelper {
             @Override
             public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {}
         });
+    }
+
+    public static final double DELIVERY_STEP_KM = 1.5;
+    public static final int DELIVERY_CHARGE_PER_STEP_RS = 7;
+
+    public static int calculateDeliveryFee(double distanceKm) {
+        if (distanceKm <= 0.0) {
+            return DELIVERY_CHARGE_PER_STEP_RS;
+        }
+        int steps = (int) Math.ceil(distanceKm / DELIVERY_STEP_KM);
+        return Math.max(1, steps) * DELIVERY_CHARGE_PER_STEP_RS;
+    }
+
+    public interface DeliveryHubCoordsCallback {
+        void onHubsLoaded(List<double[]> hubCoords);
+    }
+
+    private static final Map<String, double[]> HUB_GEO_CACHE = new HashMap<>();
+
+    public static double computeNearestDistanceKm(double userLat,
+                                                  double userLng,
+                                                  List<double[]> hubCoords,
+                                                  StoreDeliveryConfig storeConfig) {
+        if (hubCoords != null && !hubCoords.isEmpty()) {
+            double best = Double.MAX_VALUE;
+            for (double[] hub : hubCoords) {
+                if (hub == null || hub.length < 2) continue;
+                if (hub[0] == 0.0 && hub[1] == 0.0) continue;
+                double d = distanceKm(hub[0], hub[1], userLat, userLng);
+                if (d < best) {
+                    best = d;
+                }
+            }
+            if (best < Double.MAX_VALUE) {
+                return best;
+            }
+        }
+        if (storeConfig != null && !(storeConfig.getLatitude() == 0.0 && storeConfig.getLongitude() == 0.0)) {
+            return distanceKm(storeConfig.getLatitude(), storeConfig.getLongitude(), userLat, userLng);
+        }
+        return distanceKm(26.8467, 80.9462, userLat, userLng);
+    }
+
+    public static void fetchActiveDeliveryHubCoords(@NonNull Context context,
+                                                    @NonNull DeliveryHubCoordsCallback callback) {
+        Context appContext = context.getApplicationContext();
+        String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
+        Map<String, String> filters = new HashMap<>();
+        filters.put("is_active", "eq.true");
+        filters.put("select", "*");
+
+        SupabaseClient.getApiService().fetchDataWithFilters(
+                "serviceable_locations",
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                filters
+        ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull retrofit2.Response<List<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    resolveHubRows(appContext, response.body(), false, callback);
+                } else {
+                    fetchActiveDeliveryHubCoordsFallback(appContext, authHeader, callback);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {
+                fetchActiveDeliveryHubCoordsFallback(appContext, authHeader, callback);
+            }
+        });
+    }
+
+    private static void fetchActiveDeliveryHubCoordsFallback(@NonNull Context appContext,
+                                                             @NonNull String authHeader,
+                                                             @NonNull DeliveryHubCoordsCallback callback) {
+        Map<String, String> filters = new HashMap<>();
+        filters.put("user_id", "eq.__DELIVERY_LOCATION__");
+        filters.put("select", "title,order_id,message,is_read");
+
+        SupabaseClient.getApiService().fetchDataWithFilters(
+                "notifications",
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                filters
+        ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull retrofit2.Response<List<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    resolveHubRows(appContext, response.body(), true, callback);
+                } else {
+                    MAIN_HANDLER.post(() -> callback.onHubsLoaded(new ArrayList<>()));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {
+                MAIN_HANDLER.post(() -> callback.onHubsLoaded(new ArrayList<>()));
+            }
+        });
+    }
+
+    private static void resolveHubRows(@NonNull Context appContext,
+                                       @NonNull List<Map<String, Object>> rows,
+                                       boolean isFallback,
+                                       @NonNull DeliveryHubCoordsCallback callback) {
+        List<double[]> resolved = new ArrayList<>();
+        List<String> pendingQueries = new ArrayList<>();
+
+        for (Map<String, Object> row : rows) {
+            Double lat = null;
+            Double lng = null;
+            String city = "";
+            String area = "";
+            String pincode = "";
+            String state = "";
+            boolean active = true;
+
+            if (isFallback) {
+                Object isReadObj = row.get("is_read");
+                if (isReadObj instanceof Boolean) {
+                    active = (Boolean) isReadObj;
+                }
+                city = row.get("title") != null ? String.valueOf(row.get("title")).trim() : "";
+                pincode = row.get("order_id") != null ? String.valueOf(row.get("order_id")).trim() : "";
+                String msg = row.get("message") != null ? String.valueOf(row.get("message")).trim() : "";
+                if (msg.startsWith("{")) {
+                    try {
+                        JSONObject json = new JSONObject(msg);
+                        active = json.optBoolean("is_active", active);
+                        area = safeTrim(json.optString("area_label"));
+                        state = safeTrim(json.optString("state_name"));
+                        if (json.has("latitude") && !json.isNull("latitude")) {
+                            lat = json.optDouble("latitude");
+                        }
+                        if (json.has("longitude") && !json.isNull("longitude")) {
+                            lng = json.optDouble("longitude");
+                        }
+                    } catch (Exception ignored) {}
+                }
+            } else {
+                city = row.get("city_name") != null ? String.valueOf(row.get("city_name")).trim() : "";
+                area = row.get("area_label") != null ? String.valueOf(row.get("area_label")).trim() : "";
+                pincode = row.get("pincode") != null ? String.valueOf(row.get("pincode")).trim() : "";
+                state = row.get("state_name") != null ? String.valueOf(row.get("state_name")).trim() : "";
+                lat = parseDoubleObj(row.get("latitude"));
+                lng = parseDoubleObj(row.get("longitude"));
+            }
+
+            if (!active) continue;
+
+            if (lat != null && lng != null && !(lat == 0.0 && lng == 0.0)) {
+                resolved.add(new double[]{lat, lng});
+            } else {
+                String q = buildHubQuery(area, city, pincode, state);
+                if (!q.isEmpty()) {
+                    double[] cached = HUB_GEO_CACHE.get(q.toLowerCase(Locale.US));
+                    if (cached != null) {
+                        resolved.add(cached);
+                    } else {
+                        pendingQueries.add(q);
+                    }
+                }
+            }
+        }
+
+        if (pendingQueries.isEmpty()) {
+            MAIN_HANDLER.post(() -> callback.onHubsLoaded(resolved));
+            return;
+        }
+
+        final int[] remaining = {pendingQueries.size()};
+        for (String q : pendingQueries) {
+            geocodeAddress(appContext, q, new CoordsCallback() {
+                @Override
+                public void onResult(double lat, double lng) {
+                    if (!(lat == 0.0 && lng == 0.0)) {
+                        double[] coords = new double[]{lat, lng};
+                        HUB_GEO_CACHE.put(q.toLowerCase(Locale.US), coords);
+                        synchronized (resolved) {
+                            resolved.add(coords);
+                        }
+                    }
+                    checkDone();
+                }
+
+                @Override
+                public void onNotFound() {
+                    checkDone();
+                }
+
+                private void checkDone() {
+                    synchronized (remaining) {
+                        remaining[0]--;
+                        if (remaining[0] <= 0) {
+                            MAIN_HANDLER.post(() -> callback.onHubsLoaded(new ArrayList<>(resolved)));
+                        }
+                    }
+                }
+            });
+        }
+    }
+
+    private static Double parseDoubleObj(Object val) {
+        if (val == null || val == JSONObject.NULL) return null;
+        try {
+            if (val instanceof Number) return ((Number) val).doubleValue();
+            String s = String.valueOf(val).trim();
+            if (s.isEmpty() || "null".equalsIgnoreCase(s)) return null;
+            return Double.parseDouble(s);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String buildHubQuery(String area, String city, String pincode, String state) {
+        List<String> parts = new ArrayList<>();
+        if (!safeTrim(area).isEmpty()) parts.add(safeTrim(area));
+        if (!safeTrim(city).isEmpty()) parts.add(safeTrim(city));
+        if (!safeTrim(pincode).isEmpty()) parts.add(safeTrim(pincode));
+        if (!safeTrim(state).isEmpty()) parts.add(safeTrim(state));
+        if (parts.isEmpty()) return "";
+        parts.add("India");
+        return String.join(", ", parts);
     }
 }

@@ -1562,11 +1562,17 @@
       }
     }
 
+    function calcDeliveryChargeRs(km) {
+      if (!Number.isFinite(km) || km <= 0) return 7;
+      return Math.max(1, Math.ceil(km / 1.5)) * 7;
+    }
+
     function formatDistanceBadgeHtml(distInfo) {
       if (!distInfo) {
         return `<span class="text-xs text-gray-400">Location pending</span>`;
       }
       const kmText = distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1);
+      const deliveryRs = calcDeliveryChargeRs(distInfo.km);
       const within = distInfo.km <= (distInfo.radiusKm || 17);
       const badgeCls = within
         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -1575,7 +1581,8 @@
         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${badgeCls}">
           <i class="fa-solid fa-location-arrow text-[10px]"></i> ${kmText} km
         </span>
-        <div class="text-[11px] text-gray-400 mt-0.5">from ${escapeLocHtml(distInfo.refName)}</div>
+        <div class="text-[11px] text-gray-500 mt-0.5 font-medium">Delivery: ₹${deliveryRs} <span class="text-gray-400 font-normal">(₹7 / 1.5 km)</span></div>
+        <div class="text-[11px] text-gray-400">from ${escapeLocHtml(distInfo.refName)}</div>
       `;
     }
 

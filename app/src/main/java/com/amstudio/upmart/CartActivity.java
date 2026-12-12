@@ -42,6 +42,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.amstudio.upmart.models.StoreDeliveryConfig;
+import com.amstudio.upmart.utils.LocationAddressHelper;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
@@ -65,6 +66,7 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
     private Double latitude = null;
     private Double longitude = null;
     private StoreDeliveryConfig storeConfig = null;
+    private List<double[]> activeHubCoords = new ArrayList<>();
     private int calculatedDeliveryFee = 0;
     private double calculatedDistanceKm = 0.0;
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1001;
@@ -88,6 +90,7 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         fetchCartItems();
         fetchUserAddress();
         fetchStoreDeliveryConfig();
+        fetchActiveDeliveryHubs();
         checkLocationAndFetch();
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
@@ -368,6 +371,14 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         });
     }
 
+    private void fetchActiveDeliveryHubs() {
+        LocationAddressHelper.fetchActiveDeliveryHubCoords(this, hubCoords -> {
+            if (isFinishing() || isDestroyed()) return;
+            activeHubCoords = hubCoords != null ? hubCoords : new ArrayList<>();
+            recalculateDeliveryFee();
+        });
+    }
+
     private void recalculateDeliveryFee() {
         CartManager manager = CartManager.getInstance();
         boolean hasChargeableItem = manager.hasDeliveryChargeableItem();
@@ -375,16 +386,10 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         if (!hasChargeableItem) {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
-        } else if (storeConfig != null && latitude != null && longitude != null) {
-            float[] results = new float[1];
-            Location.distanceBetween(
-                    storeConfig.getLatitude(), storeConfig.getLongitude(),
-                    latitude, longitude,
-                    results
-            );
-            calculatedDistanceKm = results[0] / 1000.0;
-            double perKm = storeConfig.getPerKmCharge();
-            calculatedDeliveryFee = (int) Math.round(calculatedDistanceKm * perKm);
+        } else if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
+            calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
+                    latitude, longitude, activeHubCoords, storeConfig);
+            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm);
         } else {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
@@ -710,6 +715,19 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
             String pincode = (String) address.get("pincode");
             if (city != null && pincode != null) {
                 ((TextView) findViewById(R.id.tvDeliverTo)).setText(city + " " + pincode);
+            }
+            if (latitude == null || longitude == null) {
+                Object latObj = address.get("latitude");
+                Object lngObj = address.get("longitude");
+                if (latObj instanceof Number && lngObj instanceof Number) {
+                    double aLat = ((Number) latObj).doubleValue();
+                    double aLng = ((Number) lngObj).doubleValue();
+                    if (!(aLat == 0.0 && aLng == 0.0)) {
+                        latitude = aLat;
+                        longitude = aLng;
+                        recalculateDeliveryFee();
+                    }
+                }
             }
         } catch (Exception e) {
             e.printStackTrace();

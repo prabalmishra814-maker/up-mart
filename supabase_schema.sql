@@ -197,12 +197,12 @@ CREATE TABLE IF NOT EXISTS public.reviews (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 12. Store Delivery Config Table
+-- 12. Store Delivery Config Table (₹7 per 1.5 km slab)
 CREATE TABLE IF NOT EXISTS public.store_delivery_config (
     id BIGSERIAL PRIMARY KEY,
     latitude DOUBLE PRECISION NOT NULL DEFAULT 26.8467,
     longitude DOUBLE PRECISION NOT NULL DEFAULT 80.9462,
-    per_km_charge DOUBLE PRECISION NOT NULL DEFAULT 5.0
+    per_km_charge DOUBLE PRECISION NOT NULL DEFAULT 7.0
 );
 
 -- 13. App Config Table
@@ -272,7 +272,7 @@ SELECT 'https://www.facebook.com', 'https://www.instagram.com', '9696325847', 's
 WHERE NOT EXISTS (SELECT 1 FROM public.app_config);
 
 INSERT INTO public.store_delivery_config (latitude, longitude, per_km_charge)
-SELECT 26.8467, 80.9462, 5.0
+SELECT 26.8467, 80.9462, 7.0
 WHERE NOT EXISTS (SELECT 1 FROM public.store_delivery_config);
 
 INSERT INTO public.banners (image_url)

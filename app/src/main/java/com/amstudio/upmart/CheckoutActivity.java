@@ -39,6 +39,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import com.amstudio.upmart.models.StoreDeliveryConfig;
+import com.amstudio.upmart.utils.LocationAddressHelper;
 import android.util.Log;
 import java.util.Random;
 import okhttp3.ResponseBody;
@@ -55,6 +56,7 @@ public class CheckoutActivity extends AppCompatActivity {
     private Double latitude = null;
     private Double longitude = null;
     private StoreDeliveryConfig storeConfig = null;
+    private List<double[]> activeHubCoords = new ArrayList<>();
     private int calculatedDeliveryFee = 0;
     private double calculatedDistanceKm = 0.0;
     private String pendingDeliveryOtp = "";
@@ -76,6 +78,8 @@ public class CheckoutActivity extends AppCompatActivity {
         updatePriceDetails();
         fetchUserAddress();
         fetchStoreDeliveryConfig();
+        fetchActiveDeliveryHubs();
+        prefetchLocationIfPermitted();
         syncProductDeliveryFlags();
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
@@ -292,6 +296,29 @@ public class CheckoutActivity extends AppCompatActivity {
         });
     }
 
+    private void fetchActiveDeliveryHubs() {
+        LocationAddressHelper.fetchActiveDeliveryHubCoords(this, hubCoords -> {
+            if (isFinishing() || isDestroyed()) return;
+            activeHubCoords = hubCoords != null ? hubCoords : new ArrayList<>();
+            recalculateDeliveryFee();
+        });
+    }
+
+    private void prefetchLocationIfPermitted() {
+        if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
+                && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+            return;
+        }
+        fusedLocationClient.getLastLocation().addOnCompleteListener(this, task -> {
+            if (task.isSuccessful() && task.getResult() != null) {
+                Location loc = task.getResult();
+                latitude = loc.getLatitude();
+                longitude = loc.getLongitude();
+                recalculateDeliveryFee();
+            }
+        });
+    }
+
     private void recalculateDeliveryFee() {
         CartManager manager = CartManager.getInstance();
         boolean hasChargeableItem = manager.hasDeliveryChargeableItem();
@@ -299,16 +326,10 @@ public class CheckoutActivity extends AppCompatActivity {
         if (!hasChargeableItem) {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
-        } else if (storeConfig != null && latitude != null && longitude != null) {
-            float[] results = new float[1];
-            Location.distanceBetween(
-                    storeConfig.getLatitude(), storeConfig.getLongitude(),
-                    latitude, longitude,
-                    results
-            );
-            calculatedDistanceKm = results[0] / 1000.0;
-            double perKm = storeConfig.getPerKmCharge();
-            calculatedDeliveryFee = (int) Math.round(calculatedDistanceKm * perKm);
+        } else if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
+            calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
+                    latitude, longitude, activeHubCoords, storeConfig);
+            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm);
         } else {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
@@ -788,6 +809,20 @@ public class CheckoutActivity extends AppCompatActivity {
             TextView tvPhoneView = findViewById(R.id.tvPhone);
             tvPhoneView.setText("Phone: " + (phone != null ? phone : ""));
             tvPhoneView.setTag(phone != null ? phone : "");
+
+            if (latitude == null || longitude == null) {
+                Object latObj = address.get("latitude");
+                Object lngObj = address.get("longitude");
+                if (latObj instanceof Number && lngObj instanceof Number) {
+                    double aLat = ((Number) latObj).doubleValue();
+                    double aLng = ((Number) lngObj).doubleValue();
+                    if (!(aLat == 0.0 && aLng == 0.0)) {
+                        latitude = aLat;
+                        longitude = aLng;
+                        recalculateDeliveryFee();
+                    }
+                }
+            }
         } catch (Exception e) {
             e.printStackTrace();
         }
