@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/order_details_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA">
+    android:background="#F8F9FA"
+    android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <!-- Curved Red Gradient Header -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
-        app:elevation="0dp">
+        android:background="@drawable/bg_home_red_header"
+        android:elevation="4dp"
+        android:orientation="vertical"
+        android:paddingBottom="10dp">
+
+        <View
+            android:id="@+id/status_bar_bg"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
             app:contentInsetStart="0dp">
 
             <LinearLayout
@@ -26,17 +37,17 @@
 
                 <ImageView
                     android:id="@+id/btnBack"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_back_chevron"
-                    app:tint="@color/black" />
+                    android:padding="6dp"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@color/white" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -44,9 +55,9 @@
                         android:id="@+id/tvOrderNumber"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="#LB-01"
-                        android:textColor="@color/black"
-                        android:textSize="18sp"
+                        android:text="#UPM-01"
+                        android:textColor="@color/white"
+                        android:textSize="17.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -54,483 +65,592 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="View Order Details"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="#FFE4E0"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <ImageView
                     android:id="@+id/btnHelp"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="5dp"
                     android:src="@drawable/ic_help"
-                    app:tint="@color/accent_blue" />
+                    app:tint="@color/white" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+    </LinearLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe_refresh"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="100dp">
+                android:paddingTop="14dp"
+                android:paddingBottom="40dp">
 
-            <!-- Order Status Header -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_margin="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#EEF0F2">
-
-                <LinearLayout
+                <!-- Order Tracking Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Order Tracking"
-                        android:textColor="@color/black"
-                        android:textSize="16sp"
-                        android:textStyle="bold" />
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:background="#FFF7ED"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="10dp">
-
-                        <ImageView
-                            android:layout_width="16dp"
-                            android:layout_height="16dp"
-                            android:src="@drawable/ic_bolt"
-                            app:tint="#F59E0B" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="8dp"
-                            android:text="Delivered within 24 hours after order confirmation"
-                            android:textColor="#F59E0B"
-                            android:textSize="12sp"
+                            android:text="Order Tracking"
+                            android:textColor="@color/text_primary"
+                            android:textSize="16sp"
                             android:textStyle="bold" />
-                    </LinearLayout>
 
-                    <!-- Improved Vertical Stepper -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_order_id_pill"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="9dp">
+
+                            <ImageView
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:src="@drawable/ic_bolt"
+                                app:tint="@color/brand_red" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:text="Delivered within 24 hours after order confirmation"
+                                android:textColor="@color/brand_red"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Delivery OTP Banner -->
+                        <LinearLayout
+                            android:id="@+id/layout_delivery_otp"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_pill_status_soft"
+                            android:backgroundTint="#ECFDF5"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="10dp"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:contentDescription="Delivery OTP"
+                                android:src="@drawable/ic_verified_quality"
+                                app:tint="@color/savings_green" />
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="10dp"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Delivery Verification OTP"
+                                    android:textColor="@color/text_primary"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="Share with delivery partner at doorstep"
+                                    android:textColor="@color/text_subtitle"
+                                    android:textSize="11sp" />
+                            </LinearLayout>
+
+                            <TextView
+                                android:id="@+id/tv_delivery_otp"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:background="@drawable/bg_white_card"
+                                android:letterSpacing="0.12"
+                                android:paddingHorizontal="12dp"
+                                android:paddingVertical="5dp"
+                                android:text="0000"
+                                android:textColor="@color/savings_green"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <!-- Vertical Stepper -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:orientation="vertical">
+
+                            <!-- Step: Placed -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content">
+
+                                <ImageView
+                                    android:id="@+id/dot_placed"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:background="@drawable/bg_circle_pastel"
+                                    android:backgroundTint="@color/savings_green"
+                                    android:padding="5dp"
+                                    android:src="@drawable/ic_check"
+                                    app:tint="@color/white" />
+
+                                <View
+                                    android:id="@+id/line_placed"
+                                    android:layout_width="2.5dp"
+                                    android:layout_height="40dp"
+                                    android:layout_below="@id/dot_placed"
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="16dp"
+                                    android:layout_toEndOf="@id/dot_placed"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Order Placed"
+                                        android:textColor="@color/text_primary"
+                                        android:textSize="14sp"
+                                        android:textStyle="bold" />
+
+                                    <TextView
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="We have received your order"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="12sp" />
+                                </LinearLayout>
+                            </RelativeLayout>
+
+                            <!-- Step: Confirmed -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="-2dp">
+
+                                <ImageView
+                                    android:id="@+id/dot_confirmed"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:background="@drawable/bg_circle_pastel"
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
+
+                                <View
+                                    android:id="@+id/line_confirmed"
+                                    android:layout_width="2.5dp"
+                                    android:layout_height="40dp"
+                                    android:layout_below="@id/dot_confirmed"
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="16dp"
+                                    android:layout_toEndOf="@id/dot_confirmed"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tv_label_confirmed"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Order Confirmed"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
+
+                                    <TextView
+                                        android:id="@+id/tv_sub_confirmed"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Seller has processed your order"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+                            </RelativeLayout>
+
+                            <!-- Step: Shipped -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="-2dp">
+
+                                <ImageView
+                                    android:id="@+id/dot_shipped"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:background="@drawable/bg_circle_pastel"
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
+
+                                <View
+                                    android:id="@+id/line_shipped"
+                                    android:layout_width="2.5dp"
+                                    android:layout_height="40dp"
+                                    android:layout_below="@id/dot_shipped"
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="16dp"
+                                    android:layout_toEndOf="@id/dot_shipped"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tv_label_shipped"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Shipped"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
+
+                                    <TextView
+                                        android:id="@+id/tv_sub_shipped"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Item is out for delivery"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+                            </RelativeLayout>
+
+                            <!-- Step: Delivered -->
+                            <RelativeLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="-2dp">
+
+                                <ImageView
+                                    android:id="@+id/dot_delivered"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
+                                    android:background="@drawable/bg_circle_pastel"
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
+
+                                <LinearLayout
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="16dp"
+                                    android:layout_toEndOf="@id/dot_delivered"
+                                    android:orientation="vertical">
+
+                                    <TextView
+                                        android:id="@+id/tv_label_delivered"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Delivered"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
+
+                                    <TextView
+                                        android:id="@+id/tv_sub_delivered"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:text="Order successfully delivered"
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="11.5sp" />
+                                </LinearLayout>
+                            </RelativeLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Product Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardProduct"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="12dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="?attr/selectableItemBackground"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="20dp"
-                        android:orientation="vertical">
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
 
-                        <!-- Step: Placed -->
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content">
-                            <ImageView
-                                android:id="@+id/dot_placed"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:src="@drawable/ic_check"
-                                android:padding="4dp"
-                                android:background="@drawable/bg_circle_pastel"
-                                android:backgroundTint="@color/savings_green"
-                                app:tint="@color/white" />
-                            <View
-                                android:id="@+id/line_placed"
-                                android:layout_width="2dp"
-                                android:layout_height="40dp"
-                                android:layout_below="@id/dot_placed"
-                                android:layout_marginStart="9dp"
-                                android:background="#E0E0E0" />
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_toEndOf="@id/dot_placed"
-                                android:layout_marginStart="16dp"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Order Placed"
-                                    android:textColor="@color/black"
-                                    android:textStyle="bold" />
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="We have received your order"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="12sp" />
-                            </LinearLayout>
-                        </RelativeLayout>
+                        <com.google.android.material.imageview.ShapeableImageView
+                            android:id="@+id/ivProduct"
+                            android:layout_width="70dp"
+                            android:layout_height="70dp"
+                            android:background="#F5F6F8"
+                            android:padding="6dp"
+                            android:scaleType="centerInside"
+                            android:src="@drawable/ic_headphones"
+                            app:shapeAppearanceOverlay="@style/RoundedImageView" />
 
-                        <!-- Step: Confirmed -->
-                        <RelativeLayout
-                            android:layout_width="match_parent"
+                        <LinearLayout
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="-2dp">
-                            <ImageView
-                                android:id="@+id/dot_confirmed"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:padding="4dp"
-                                android:background="@drawable/bg_circle_pastel"
-                                android:backgroundTint="#E0E0E0" />
-                            <View
-                                android:id="@+id/line_confirmed"
-                                android:layout_width="2dp"
-                                android:layout_height="40dp"
-                                android:layout_below="@id/dot_confirmed"
-                                android:layout_marginStart="9dp"
-                                android:background="#E0E0E0" />
-                            <LinearLayout
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_toEndOf="@id/dot_confirmed"
-                                android:layout_marginStart="16dp"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:id="@+id/tv_label_confirmed"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Order Confirmed"
-                                    android:textColor="@color/text_subtitle" />
-                                <TextView
-                                    android:id="@+id/tv_sub_confirmed"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Seller has processed your order"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                        </RelativeLayout>
+                            android:layout_marginStart="14dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
 
-                        <!-- Step: Shipped -->
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="-2dp">
-                            <ImageView
-                                android:id="@+id/dot_shipped"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:padding="4dp"
-                                android:background="@drawable/bg_circle_pastel"
-                                android:backgroundTint="#E0E0E0" />
-                            <View
-                                android:id="@+id/line_shipped"
-                                android:layout_width="2dp"
-                                android:layout_height="40dp"
-                                android:layout_below="@id/dot_shipped"
-                                android:layout_marginStart="9dp"
-                                android:background="#E0E0E0" />
-                            <LinearLayout
-                                android:layout_width="wrap_content"
+                            <TextView
+                                android:id="@+id/tvProductName"
+                                android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
-                                android:layout_toEndOf="@id/dot_shipped"
-                                android:layout_marginStart="16dp"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:id="@+id/tv_label_shipped"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Shipped"
-                                    android:textColor="@color/text_subtitle" />
-                                <TextView
-                                    android:id="@+id/tv_sub_shipped"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Item is out for delivery"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                        </RelativeLayout>
+                                android:ellipsize="end"
+                                android:maxLines="2"
+                                android:text="Product Name"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14.5sp"
+                                android:textStyle="bold" />
 
-                        <!-- Step: Delivered -->
-                        <RelativeLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="-2dp">
-                            <ImageView
-                                android:id="@+id/dot_delivered"
-                                android:layout_width="20dp"
-                                android:layout_height="20dp"
-                                android:padding="4dp"
-                                android:background="@drawable/bg_circle_pastel"
-                                android:backgroundTint="#E0E0E0" />
-                            <LinearLayout
+                            <TextView
+                                android:id="@+id/tvPriceQty"
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:layout_toEndOf="@id/dot_delivered"
-                                android:layout_marginStart="16dp"
-                                android:orientation="vertical">
-                                <TextView
-                                    android:id="@+id/tv_label_delivered"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Delivered"
-                                    android:textColor="@color/text_subtitle" />
-                                <TextView
-                                    android:id="@+id/tv_sub_delivered"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="Order successfully delivered"
-                                    android:textColor="@color/text_subtitle"
-                                    android:textSize="11sp" />
-                            </LinearLayout>
-                        </RelativeLayout>
+                                android:layout_marginTop="4dp"
+                                android:text="₹1,299 | Qty: 1"
+                                android:textColor="@color/brand_red"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginStart="8dp"
+                            android:src="@drawable/ic_chevron_right"
+                            app:tint="#9CA3AF" />
                     </LinearLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                </com.google.android.material.card.MaterialCardView>
 
-            <!-- Product Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardProduct"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_marginBottom="12dp"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="?attr/selectableItemBackground"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#EEF0F2">
-
-                <LinearLayout
+                <!-- Shipping Info Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal"
-                    android:padding="16dp">
-
-                    <com.google.android.material.imageview.ShapeableImageView
-                        android:id="@+id/ivProduct"
-                        android:layout_width="70dp"
-                        android:layout_height="70dp"
-                        android:background="#F8F9FA"
-                        android:padding="8dp"
-                        android:scaleType="centerInside"
-                        android:src="@drawable/ic_headphones"
-                        app:shapeAppearanceOverlay="@style/RoundedImageView" />
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="12dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
                         <TextView
-                            android:id="@+id/tvProductName"
-                            android:layout_width="match_parent"
+                            android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:ellipsize="end"
-                            android:maxLines="2"
-                            android:text="Product Name"
-                            android:textColor="@color/black"
-                            android:textSize="15sp"
+                            android:text="Shipping Details"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="10dp"
+                            android:background="#F0F2F5" />
+
+                        <TextView
+                            android:id="@+id/tvCustomerName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="User Name"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <TextView
-                            android:id="@+id/tvPriceQty"
+                            android:id="@+id/tvCustomerPhone"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
-                            android:text="₹1,299 | Qty: 1"
+                            android:text="Phone: +91 9876543210"
+                            android:textColor="@color/brand_red"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvFullAddress"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="2dp"
+                            android:text="Address line 1\nCity, State - Pincode"
                             android:textColor="@color/text_subtitle"
                             android:textSize="13sp" />
                     </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
-                    <ImageView
-                        android:layout_width="20dp"
-                        android:layout_height="20dp"
-                        android:layout_marginStart="8dp"
-                        android:src="@drawable/ic_chevron_right"
-                        app:tint="@color/text_subtitle" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Shipping Info Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                android:layout_marginBottom="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#EEF0F2">
-
-                <LinearLayout
+                <!-- Price Breakdown Card -->
+                <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_marginHorizontal="16dp"
+                    app:cardBackgroundColor="@color/white"
+                    app:cardCornerRadius="18dp"
+                    app:cardElevation="1dp"
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
-                    <TextView
-                        android:layout_width="wrap_content"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Shipping Details"
-                        android:textColor="@color/black"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical"
+                        android:padding="16dp">
 
-                    <TextView
-                        android:id="@+id/tvCustomerName"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
-                        android:text="User Name"
-                        android:textColor="@color/black"
-                        android:textStyle="bold" />
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Order Summary"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvCustomerPhone"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Phone: +91 9876543210"
-                        android:textColor="@color/accent_blue"
-                        android:textSize="13sp"
-                        android:visibility="gone" />
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp">
 
-                    <TextView
-                        android:id="@+id/tvFullAddress"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:text="Address line 1\nCity, State - Pincode"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="13sp" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Payment Method"
+                                android:textColor="@color/text_subtitle" />
 
-            <!-- Price Breakdown Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginHorizontal="12dp"
-                app:cardBackgroundColor="@color/white"
-                app:cardCornerRadius="12dp"
-                app:cardElevation="1dp"
-                app:strokeWidth="1dp"
-                app:strokeColor="#EEF0F2">
+                            <TextView
+                                android:id="@+id/tvPaymentMethod"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:text="Cash on Delivery"
+                                android:textColor="@color/text_primary"
+                                android:textStyle="bold" />
+                        </RelativeLayout>
 
-                <LinearLayout
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="12dp"
+                            android:background="#F0F2F5" />
+
+                        <RelativeLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Total Amount"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvTotalAmount"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_alignParentEnd="true"
+                                android:text="₹1,299"
+                                android:textColor="@color/savings_green"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </RelativeLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Replace Button Section -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnReplaceProduct"
+                    style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                     android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginTop="16dp"
+                    android:text="Replace Product"
+                    android:textAllCaps="false"
+                    android:textColor="@color/brand_red"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:backgroundTint="@color/brand_red_light"
+                    app:cornerRadius="16dp"
+                    app:icon="@drawable/ic_replacement"
+                    app:iconGravity="textStart"
+                    app:iconTint="@color/brand_red"
+                    app:strokeColor="#FECDD3"
+                    app:strokeWidth="1dp" />
+
+                <!-- Cancel Button Section -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnCancelOrder"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:padding="16dp">
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="10dp"
+                    android:text="Cancel Order"
+                    android:textAllCaps="false"
+                    android:textColor="@color/status_cancelled"
+                    android:textStyle="bold"
+                    android:visibility="gone"
+                    app:icon="@drawable/ic_logout"
+                    app:iconTint="@color/status_cancelled" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="Order Summary"
-                        android:textColor="@color/black"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Payment Method"
-                            android:textColor="@color/text_subtitle" />
-                        <TextView
-                            android:id="@+id/tvPaymentMethod"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:text="Cash on Delivery"
-                            android:textColor="@color/black"
-                            android:textStyle="bold" />
-                    </RelativeLayout>
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:layout_marginVertical="12dp"
-                        android:background="#F0F0F0" />
-
-                    <RelativeLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="Total Amount"
-                            android:textColor="@color/black"
-                            android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/tvTotalAmount"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_alignParentEnd="true"
-                            android:text="₹1,299"
-                            android:textColor="@color/savings_green"
-                            android:textStyle="bold" />
-                    </RelativeLayout>
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-
-            <!-- Replace Button Section -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnReplaceProduct"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="16dp"
-                android:text="Replace Product"
-                android:textAllCaps="false"
-                android:textColor="@color/accent_blue"
-                android:visibility="gone"
-                app:icon="@drawable/ic_replacement"
-                app:iconTint="@color/accent_blue"
-                app:cornerRadius="12dp" />
-
-            <!-- Cancel Button Section -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/btnCancelOrder"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"
-                android:layout_marginTop="8dp"
-                android:text="Cancel Order"
-                android:textAllCaps="false"
-                android:textColor="@color/status_cancelled"
-                android:visibility="gone"
-                app:icon="@drawable/ic_logout"
-                app:iconTint="@color/status_cancelled" />
-
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

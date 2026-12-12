@@ -1,30 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="160dp"
+    android:layout_width="158dp"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
+    android:layout_margin="6dp"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="8dp"
-    app:cardElevation="0dp"
-    app:strokeColor="#EEEEEE"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="1dp"
+    app:strokeColor="#ECEEF2"
     app:strokeWidth="1dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="8dp">
+        android:padding="10dp">
 
         <RelativeLayout
             android:layout_width="match_parent"
-            android:layout_height="120dp">
+            android:layout_height="116dp"
+            android:background="@drawable/bg_rounded_card"
+            android:backgroundTint="#F5F6F8"
+            android:padding="8dp">
 
             <ImageView
                 android:id="@+id/iv_deal_product"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:layout_marginTop="4dp"
                 android:scaleType="centerInside"
                 android:src="@drawable/ic_category" />
 
@@ -32,13 +34,12 @@
                 android:id="@+id/tv_deal_discount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="#2E5BFF"
-                android:paddingHorizontal="4dp"
-                android:paddingVertical="2dp"
+                android:background="@drawable/bg_discount_badge"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="3dp"
                 android:text="-27%"
                 android:textColor="@color/white"
-                android:textSize="10sp"
-                android:elevation="4dp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
         </RelativeLayout>
 
@@ -46,19 +47,19 @@
             android:id="@+id/tv_deal_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="9dp"
             android:ellipsize="end"
             android:maxLines="2"
             android:minLines="2"
             android:text="Product Name"
-            android:textColor="@color/dark_navy"
+            android:textColor="@color/text_primary"
             android:textSize="13sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
@@ -67,17 +68,17 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="₹1,799"
-                android:textColor="@color/dark_navy"
-                android:textSize="14sp"
+                android:textColor="@color/brand_red"
+                android:textSize="14.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_deal_old_price"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
+                android:layout_marginStart="6dp"
                 android:text="₹2,499"
-                android:textColor="@color/secondary_gray"
+                android:textColor="@color/strikethrough_grey"
                 android:textSize="11sp" />
         </LinearLayout>
 

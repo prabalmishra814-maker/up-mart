@@ -4,62 +4,74 @@
     android:id="@+id/sidebar_container"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@android:color/transparent"
     android:clickable="true"
     android:focusable="true"
-    android:background="@android:color/transparent"
     android:foreground="?attr/selectableItemBackground">
 
-    <!-- Selection Indicator: Vertical blue bar on the left -->
+    <!-- Selection Indicator: Vertical red bar on the left -->
     <View
         android:id="@+id/selection_indicator"
-        android:layout_width="4dp"
+        android:layout_width="3.5dp"
         android:layout_height="0dp"
-        android:background="@color/primary_blue"
+        android:background="@color/brand_red"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:orientation="vertical"
-        android:paddingVertical="12dp"
         android:paddingHorizontal="4dp"
+        android:paddingVertical="10dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/selection_indicator"
         app:layout_constraintTop_toTopOf="parent">
 
-        <ImageView
-            android:id="@+id/sidebar_icon"
-            android:layout_width="60dp"
-            android:layout_height="60dp"
-            android:scaleType="centerInside"
-            android:src="@drawable/ic_category"
-            android:contentDescription="@null" />
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/sidebar_icon_card"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="1dp"
+            app:strokeColor="#EBECEF"
+            app:strokeWidth="1dp">
+
+            <ImageView
+                android:id="@+id/sidebar_icon"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:padding="5dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_category" />
+        </com.google.android.material.card.MaterialCardView>
 
         <TextView
             android:id="@+id/sidebar_name"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:gravity="center"
-            android:text="Category Name"
-            android:textColor="@color/dark_navy"
-            android:textSize="13sp"
-            android:textStyle="normal"
-            android:maxLines="2"
+            android:layout_marginTop="5dp"
             android:ellipsize="end"
-            android:lineSpacingExtra="2dp" />
+            android:gravity="center"
+            android:lineSpacingExtra="1dp"
+            android:maxLines="2"
+            android:text="Category"
+            android:textColor="@color/dark_navy"
+            android:textSize="11sp"
+            android:textStyle="normal" />
 
     </LinearLayout>
 
     <View
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="#EDEDED"
+        android:background="#F3F4F6"
         app:layout_constraintBottom_toBottomOf="parent" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

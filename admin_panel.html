@@ -9,31 +9,34 @@
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Supabase JS CDN -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.8/dist/umd/supabase.min.js"></script>
   <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              50: '#f5f3ff',
-              100: '#ede9fe',
-              500: '#8b5cf6',
-              600: '#7c3aed',
-              700: '#6d28d9',
-              800: '#5b21b6',
-              900: '#4c1d95'
+    if (typeof tailwind !== 'undefined') {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              brand: {
+                50: '#f5f3ff',
+                100: '#ede9fe',
+                500: '#8b5cf6',
+                600: '#7c3aed',
+                700: '#6d28d9',
+                800: '#5b21b6',
+                900: '#4c1d95'
+              }
             }
           }
         }
-      }
+      };
     }
   </script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
     body { font-family: 'Inter', sans-serif; }
+    .hidden { display: none; }
     .sidebar-link.active {
       background-color: rgba(255, 255, 255, 0.15);
       border-left: 4px solid #a78bfa;
@@ -95,6 +98,11 @@
           <i class="fa-solid fa-users w-5 text-center"></i>
           <span>App Users</span>
         </a>
+        <a href="javascript:void(0)" onclick="showSection('locations')" id="nav-locations" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
+          <i class="fa-solid fa-location-dot w-5 text-center"></i>
+          <span>Delivery Locations</span>
+          <span id="badge-locations-count" class="ml-auto bg-emerald-500/20 text-emerald-300 text-xs px-2 py-0.5 rounded-full font-medium hidden">0</span>
+        </a>
         <a href="javascript:void(0)" onclick="showSection('notifications')" id="nav-notifications" class="sidebar-link flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800 transition">
           <i class="fa-solid fa-paper-plane w-5 text-center"></i>
           <span>Broadcast Notice</span>
@@ -113,7 +121,7 @@
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Connected
           </span>
         </div>
-        <div class="text-[11px] text-slate-500 truncate" id="supabase-url-display">https://jpklolqbahkbpjxcxlso.supabase.co</div>
+        <div class="text-[11px] text-slate-500 truncate" id="supabase-url-display">https://hebhglyszodigihwdhgn.supabase.co</div>
       </div>
     </aside>
 
@@ -235,6 +243,45 @@
             </div>
           </div>
 
+          <!-- User Current Locations & Distance (Admin Only) -->
+          <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-gray-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h4 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                  <i class="fa-solid fa-route text-brand-600"></i> User Current Location &amp; Distance (km)
+                </h4>
+                <p id="dashboard-distance-ref-label" class="text-xs text-gray-500 mt-0.5">Calculating distance from nearest delivery hub / store...</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="distance-ref-select" aria-label="Distance Reference Point" onchange="changeDistanceReference(this.value)" class="px-3 py-1.5 border border-gray-300 rounded-xl text-xs font-medium bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  <option value="AUTO">Auto (Nearest Delivery Hub / Store)</option>
+                  <option value="ADMIN_GPS">My Current GPS (Admin)</option>
+                  <option value="STORE_CONFIG">Store Delivery Config</option>
+                </select>
+                <button type="button" id="btn-detect-admin-gps" onclick="detectAdminDashboardGps()" class="px-3 py-1.5 bg-brand-600 hover:bg-brand-700 text-white rounded-xl text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                  <i class="fa-solid fa-location-crosshairs"></i>
+                  <span id="btn-detect-admin-gps-text">Use My GPS</span>
+                </button>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-gray-50/80 text-gray-500 text-xs font-semibold uppercase border-b border-gray-100">
+                    <th class="p-4">User</th>
+                    <th class="p-4">Current Location</th>
+                    <th class="p-4">Distance (km)</th>
+                    <th class="p-4">Zone Status</th>
+                    <th class="p-4 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-user-distances-body" class="divide-y divide-gray-100 text-sm text-gray-700">
+                  <tr><td colspan="5" class="p-4 text-center text-gray-400">Loading user locations &amp; distances...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <!-- Recent Orders Preview Table -->
           <div class="bg-white rounded-2xl border border-gray-200/80 shadow-sm overflow-hidden">
             <div class="p-5 border-b border-gray-100 flex items-center justify-between">
@@ -247,6 +294,7 @@
                   <tr class="bg-gray-50/80 text-gray-500 text-xs font-semibold uppercase border-b border-gray-100">
                     <th class="p-4">Order ID</th>
                     <th class="p-4">Customer</th>
+                    <th class="p-4">Distance</th>
                     <th class="p-4">Amount</th>
                     <th class="p-4">Payment</th>
                     <th class="p-4">Status</th>
@@ -254,7 +302,7 @@
                   </tr>
                 </thead>
                 <tbody id="recent-orders-table-body" class="divide-y divide-gray-100 text-sm text-gray-700">
-                  <tr><td colspan="6" class="p-4 text-center text-gray-400">Loading recent orders...</td></tr>
+                  <tr><td colspan="7" class="p-4 text-center text-gray-400">Loading recent orders...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -406,9 +454,14 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 class="text-lg font-bold text-gray-800">Registered App Users</h3>
-                <p class="text-xs text-gray-500">View registered customers and send targeted push notifications.</p>
+                <p class="text-xs text-gray-500">View registered customers, live location distance (km), and send targeted push notifications.</p>
               </div>
-              <input type="text" id="user-search" oninput="renderUsersTable()" placeholder="Search users by name, email, phone..." class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none w-full sm:w-64">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="detectAdminDashboardGps()" class="px-3 py-2 bg-brand-50 hover:bg-brand-100 text-brand-700 rounded-xl text-xs font-semibold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-location-crosshairs"></i> Use My GPS
+                </button>
+                <input type="text" id="user-search" oninput="renderUsersTable()" placeholder="Search users by name, email, phone..." class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none w-full sm:w-64">
+              </div>
             </div>
 
             <div class="overflow-x-auto">
@@ -417,6 +470,7 @@
                   <tr>
                     <th class="py-3 px-4">User</th>
                     <th class="py-3 px-4">Contact</th>
+                    <th class="py-3 px-4">Current Location &amp; Distance (km)</th>
                     <th class="py-3 px-4">User ID (UID)</th>
                     <th class="py-3 px-4">FCM Token Status</th>
                     <th class="py-3 px-4 text-right">Action</th>
@@ -426,6 +480,126 @@
                   <!-- Dynamic user rows -->
                 </tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- SECTION: DELIVERY LOCATIONS -->
+        <section id="section-locations" class="space-y-6 hidden">
+          <div id="locations-sql-alert" class="hidden bg-amber-50 border border-amber-300 rounded-2xl p-5 space-y-3">
+            <div class="flex items-start justify-between gap-4">
+              <div class="flex items-start gap-3">
+                <i class="fa-solid fa-triangle-exclamation text-amber-600 text-lg mt-0.5"></i>
+                <div>
+                  <h4 class="text-sm font-bold text-amber-900">Database Table Required: serviceable_locations</h4>
+                  <p class="text-xs text-amber-800 mt-1">Supabase me <code>serviceable_locations</code> table abhi create nahi hai. Neeche diya SQL copy karke Supabase Dashboard &rarr; SQL Editor me run karein, phir Retry click karein.</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="copyLocationsSql()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-lg transition">
+                  <i class="fa-solid fa-copy mr-1"></i> Copy SQL
+                </button>
+                <button type="button" onclick="fetchServiceableLocations()" class="px-3 py-1.5 bg-white border border-amber-300 hover:bg-amber-100 text-amber-900 text-xs font-semibold rounded-lg transition">
+                  Retry
+                </button>
+              </div>
+            </div>
+            <pre id="locations-setup-sql" class="bg-slate-900 text-emerald-300 text-[11px] font-mono p-3 rounded-xl overflow-x-auto select-all">CREATE TABLE IF NOT EXISTS public.serviceable_locations (
+  id BIGSERIAL PRIMARY KEY,
+  city_name TEXT NOT NULL,
+  area_label TEXT DEFAULT '',
+  pincode TEXT DEFAULT '',
+  state_name TEXT DEFAULT '',
+  latitude DOUBLE PRECISION,
+  longitude DOUBLE PRECISION,
+  radius_km DOUBLE PRECISION DEFAULT 17.0,
+  is_active BOOLEAN DEFAULT TRUE,
+  created_at TIMESTAMPTZ DEFAULT NOW()
+)</pre>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4 h-fit">
+              <div>
+                <h3 class="text-lg font-bold text-gray-800">Add Delivery Location</h3>
+                <p class="text-xs text-gray-500 mt-1">Jahan delivery deni hai wo location add karein — uske <span class="font-semibold text-emerald-700">17 km area</span> tak delivery available rahegi.</p>
+              </div>
+
+              <button type="button" id="btn-admin-current-location" onclick="useAdminCurrentLocation()" class="w-full py-2.5 px-3.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 font-semibold rounded-xl text-xs transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-location-crosshairs"></i>
+                <span id="btn-admin-loc-text">Use My Current Location (GPS)</span>
+              </button>
+
+              <form id="location-form" onsubmit="addServiceableLocation(event)" class="space-y-3.5">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">City / Town Name *</label>
+                  <input type="text" id="loc-city" required placeholder="e.g. Haidergarh, Lucknow" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Area / Colony / Address Label</label>
+                  <input type="text" id="loc-area" placeholder="e.g. Main Market, Ward 4, Gomti Nagar" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Pincode (Optional)</label>
+                    <input type="text" id="loc-pincode" maxlength="10" placeholder="e.g. 225124" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">State</label>
+                    <input type="text" id="loc-state" value="Uttar Pradesh" placeholder="Uttar Pradesh" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  </div>
+                </div>
+                <div class="grid grid-cols-3 gap-2">
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Radius (km)</label>
+                    <input type="number" step="0.5" min="1" id="loc-radius" value="17" required class="w-full px-3 py-2 border border-gray-300 rounded-xl text-sm font-semibold text-emerald-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Latitude</label>
+                    <input type="number" step="any" id="loc-lat" placeholder="Auto" class="w-full px-2.5 py-2 border border-gray-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Longitude</label>
+                    <input type="number" step="any" id="loc-lng" placeholder="Auto" class="w-full px-2.5 py-2 border border-gray-300 rounded-xl text-xs font-mono focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2">
+                  <p class="text-[11px] text-gray-400">Coordinates blank chhodne par save karte waqt automatic find ho jayenge.</p>
+                  <button type="button" onclick="findLocationCoordinates()" class="shrink-0 text-[11px] font-semibold text-brand-600 hover:text-brand-700 underline">
+                    Find GPS
+                  </button>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2">
+                  <i class="fa-solid fa-plus"></i> Add Delivery Location
+                </button>
+              </form>
+            </div>
+
+            <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 class="text-lg font-bold text-gray-800">Active Delivery Areas (17 km Zone)</h3>
+                  <p class="text-xs text-gray-500">Har active location ke <span class="font-semibold text-gray-700">17 km radius</span> ke andar app me delivery available dikhayi jayegi.</p>
+                </div>
+                <input type="text" id="location-search" oninput="renderLocationsTable()" placeholder="Search city, area, pincode..." class="px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none w-full sm:w-60">
+              </div>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm text-gray-600">
+                  <thead class="bg-gray-50 text-xs font-bold uppercase text-gray-500 border-b border-gray-200">
+                    <tr>
+                      <th class="py-3 px-4">City / Area</th>
+                      <th class="py-3 px-4">Pincode</th>
+                      <th class="py-3 px-4">Delivery Area</th>
+                      <th class="py-3 px-4">Status</th>
+                      <th class="py-3 px-4 text-right">Action</th>
+                    </tr>
+                  </thead>
+                  <tbody id="locations-tbody" class="divide-y divide-gray-100">
+                    <tr><td colspan="5" class="py-8 text-center text-gray-400 text-sm">Loading delivery locations...</td></tr>
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </section>
@@ -467,11 +641,11 @@
             <div class="space-y-4">
               <div>
                 <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Supabase URL</label>
-                <input type="text" id="cfg-url" value="https://jpklolqbahkbpjxcxlso.supabase.co" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                <input type="text" id="cfg-url" value="https://hebhglyszodigihwdhgn.supabase.co" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Supabase Anon Key</label>
-                <textarea id="cfg-key" rows="2" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none font-mono text-xs">sb_publishable_P-nT6L_wDmXZxW_pATiJEg_Y94KOIuY</textarea>
+                <textarea id="cfg-key" rows="2" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none font-mono text-xs">sb_publishable_2BaPxWp95e-pfIswOINUQQ_QG0qvZSc</textarea>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Firebase Cloud Messaging (FCM) Server Key</label>
@@ -658,18 +832,153 @@
 
   <!-- JAVASCRIPT APP CODE -->
   <script>
+    function safeStorageGet(key, fallback = null) {
+      try {
+        const v = localStorage.getItem(key);
+        return v === null ? fallback : v;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeStorageSet(key, value) {
+      try {
+        localStorage.setItem(key, value);
+      } catch (_) {}
+    }
+
+    function safeJsonParse(str, fallback) {
+      try {
+        return str ? JSON.parse(str) : fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function hasValidCoords(lat, lng) {
+      if (lat === null || lat === undefined || lat === '' || lng === null || lng === undefined || lng === '') return false;
+      const nLat = Number(lat);
+      const nLng = Number(lng);
+      return Number.isFinite(nLat) && Number.isFinite(nLng) && !(nLat === 0 && nLng === 0);
+    }
+
+    // Lightweight built-in fetch REST fallback if CDN script is blocked or slow
+    function createFallbackSupabaseClient(url, key) {
+      const base = url.replace(/\/+$/, '') + '/rest/v1/';
+      const baseHeaders = {
+        'apikey': key,
+        'Authorization': 'Bearer ' + key,
+        'Content-Type': 'application/json'
+      };
+      return {
+        from(table) {
+          const state = {
+            method: 'GET',
+            selectCols: '*',
+            filters: [],
+            orderBy: null,
+            limitNum: null,
+            body: null
+          };
+          const builder = {
+            select(cols = '*') {
+              if (state.method === 'GET') state.selectCols = cols;
+              return builder;
+            },
+            eq(col, val) {
+              state.filters.push(`${encodeURIComponent(col)}=eq.${encodeURIComponent(val)}`);
+              return builder;
+            },
+            or(expr) {
+              state.filters.push(`or=(${encodeURIComponent(expr)})`);
+              return builder;
+            },
+            order(col, opts = {}) {
+              const dir = opts && opts.ascending === false ? 'desc' : 'asc';
+              state.orderBy = `${encodeURIComponent(col)}.${dir}`;
+              return builder;
+            },
+            limit(n) {
+              state.limitNum = n;
+              return builder;
+            },
+            insert(rows) {
+              state.method = 'POST';
+              state.body = rows;
+              return builder;
+            },
+            update(obj) {
+              state.method = 'PATCH';
+              state.body = obj;
+              return builder;
+            },
+            delete() {
+              state.method = 'DELETE';
+              return builder;
+            },
+            async _exec() {
+              try {
+                const params = [];
+                if (state.method === 'GET') params.push('select=' + encodeURIComponent(state.selectCols));
+                if (state.filters.length) params.push(...state.filters);
+                if (state.orderBy) params.push('order=' + state.orderBy);
+                if (state.limitNum !== null) params.push('limit=' + state.limitNum);
+                const fullUrl = base + encodeURIComponent(table) + (params.length ? '?' + params.join('&') : '');
+                const headers = { ...baseHeaders };
+                if (state.method !== 'GET') headers['Prefer'] = 'return=representation';
+                const res = await fetch(fullUrl, {
+                  method: state.method,
+                  headers,
+                  body: state.body !== null ? JSON.stringify(state.body) : undefined
+                });
+                const text = await res.text();
+                let parsed = null;
+                try { parsed = text ? JSON.parse(text) : null; } catch (_) {}
+                if (!res.ok) {
+                  return {
+                    data: null,
+                    error: {
+                      message: (parsed && (parsed.message || parsed.error)) || res.statusText || ('HTTP ' + res.status),
+                      code: parsed && parsed.code,
+                      status: res.status,
+                      details: parsed && parsed.details
+                    }
+                  };
+                }
+                return { data: parsed, error: null };
+              } catch (err) {
+                return { data: null, error: { message: err && err.message ? err.message : 'Network error' } };
+              }
+            },
+            then(resolve, reject) {
+              return builder._exec().then(resolve, reject);
+            }
+          };
+          return builder;
+        }
+      };
+    }
+
     // State Variables
-    let SUPABASE_URL = "https://jpklolqbahkbpjxcxlso.supabase.co";
-    let SUPABASE_KEY = "sb_publishable_P-nT6L_wDmXZxW_pATiJEg_Y94KOIuY";
-    let FCM_SERVER_KEY = localStorage.getItem('cfg_fcm_key') || "";
+    let SUPABASE_URL = "https://hebhglyszodigihwdhgn.supabase.co";
+    let SUPABASE_KEY = "sb_publishable_2BaPxWp95e-pfIswOINUQQ_QG0qvZSc";
+    let FCM_SERVER_KEY = safeStorageGet('cfg_fcm_key', "");
     let supabaseClient = null;
 
+    const USER_LOCATION_UID = '__USER_LOCATION__';
     let ordersData = [];
     let productsData = [];
     let categoriesData = [];
     let subCategoriesData = [];
     let replacementsData = [];
     let usersData = [];
+    let locationsData = [];
+    let userLiveLocations = {};
+    let storeDeliveryConfig = null;
+    let adminCurrentCoords = safeJsonParse(safeStorageGet('admin_current_coords', 'null'), null);
+    let distanceRefMode = safeStorageGet('admin_distance_ref_mode', 'AUTO');
+    let userGeoCache = safeJsonParse(safeStorageGet('upmart_user_geo_cache', '{}'), {});
+    let geoQueueRunning = false;
     let selectedOrder = null;
 
     let chartOrders = null;
@@ -684,15 +993,20 @@
 
     function initSupabase() {
       try {
-        supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        if (typeof supabase !== 'undefined' && typeof supabase.createClient === 'function') {
+          supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        } else {
+          console.warn("Supabase CDN unavailable, switching to built-in REST client.");
+          supabaseClient = createFallbackSupabaseClient(SUPABASE_URL, SUPABASE_KEY);
+        }
         document.getElementById('supabase-url-display').innerText = SUPABASE_URL;
         document.getElementById('connection-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Connected';
         const fcmInput = document.getElementById('cfg-fcm-key');
         if (fcmInput) fcmInput.value = FCM_SERVER_KEY;
       } catch (e) {
         console.error("Supabase Init Error:", e);
-        document.getElementById('connection-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-red-500"></span> Error';
-        showToast("Error connecting to Supabase!", "error");
+        supabaseClient = createFallbackSupabaseClient(SUPABASE_URL, SUPABASE_KEY);
+        document.getElementById('connection-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Connected (REST)';
       }
     }
 
@@ -722,6 +1036,7 @@
         'categories': 'Categories & Subcategories',
         'replacements': 'Replacement Requests',
         'users': 'App Users',
+        'locations': 'Delivery Locations',
         'notifications': 'Broadcast Notifications',
         'settings': 'API Settings'
       };
@@ -743,16 +1058,23 @@
         fetchCategories(),
         fetchSubCategories(),
         fetchReplacements(),
-        fetchUsers()
+        fetchUsers(),
+        fetchServiceableLocations(),
+        fetchStoreDeliveryConfig(),
+        fetchUserLiveLocations()
       ]);
 
+      populateDistanceReferenceOptions();
       updateDashboardStats();
+      renderUserDistancesDashboard();
+      renderUsersTable();
       renderRecentOrders();
       renderOrdersTable();
       renderProductsTable();
       renderCategoriesGrid();
       renderReplacementsTable();
       renderCharts();
+      queueMissingUserGeocodes();
     }
 
     // Fetch Orders
@@ -838,6 +1160,509 @@
       select.innerHTML = html;
     }
 
+    async function fetchStoreDeliveryConfig() {
+      try {
+        const { data, error } = await supabaseClient.from('store_delivery_config').select('*').limit(1);
+        if (error) throw error;
+        storeDeliveryConfig = (data && data.length > 0) ? data[0] : null;
+      } catch (e) {
+        console.error("Fetch Store Config Error:", e);
+      }
+    }
+
+    async function fetchUserLiveLocations() {
+      try {
+        const { data, error } = await supabaseClient
+          .from('notifications')
+          .select('*')
+          .eq('user_id', USER_LOCATION_UID)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        const map = {};
+        (data || []).forEach(row => {
+          const uid = row.order_id || '';
+          if (!uid || map[uid]) return;
+          let meta = {};
+          try {
+            if (row.message && row.message.trim().startsWith('{')) {
+              meta = JSON.parse(row.message);
+            }
+          } catch (_) {}
+          const lat = parseFloat(meta.latitude);
+          const lng = parseFloat(meta.longitude);
+          if (Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0)) {
+            map[uid] = {
+              latitude: lat,
+              longitude: lng,
+              city: meta.city || '',
+              pincode: meta.pincode || '',
+              state: meta.state || '',
+              road_area: meta.road_area || '',
+              title: row.title || '',
+              updated_at: meta.updated_at || row.created_at
+            };
+          }
+        });
+        userLiveLocations = map;
+      } catch (e) {
+        console.error("Fetch User Live Locations Error:", e);
+      }
+    }
+
+    function calcDistanceKm(lat1, lng1, lat2, lng2) {
+      const toRad = (deg) => deg * Math.PI / 180;
+      const R = 6371.0;
+      const dLat = toRad(lat2 - lat1);
+      const dLng = toRad(lng2 - lng1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+        Math.sin(dLng / 2) * Math.sin(dLng / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return R * c;
+    }
+
+    function formatTimeAgo(ts) {
+      if (!ts) return '';
+      const timeMs = typeof ts === 'number' ? ts : Date.parse(ts);
+      if (!Number.isFinite(timeMs)) return '';
+      const diffSec = Math.max(0, Math.floor((Date.now() - timeMs) / 1000));
+      if (diffSec < 60) return 'Just now';
+      const mins = Math.floor(diffSec / 60);
+      if (mins < 60) return `${mins}m ago`;
+      const hrs = Math.floor(mins / 60);
+      if (hrs < 24) return `${hrs}h ago`;
+      return `${Math.floor(hrs / 24)}d ago`;
+    }
+
+    function getActiveHubsWithCoords() {
+      return (locationsData || []).filter(l => l.is_active !== false && hasValidCoords(l.latitude, l.longitude));
+    }
+
+    function populateDistanceReferenceOptions() {
+      const select = document.getElementById('distance-ref-select');
+      if (!select) return;
+      const activeHubs = getActiveHubsWithCoords();
+
+      let html = `
+        <option value="AUTO">Auto (Nearest Delivery Hub / Store)</option>
+        <option value="ADMIN_GPS">My Current GPS (Admin)${adminCurrentCoords ? ' ✓' : ''}</option>
+        <option value="STORE_CONFIG">Store Delivery Config</option>
+      `;
+      activeHubs.forEach(hub => {
+        const rad = hub.radius_km ? Number(hub.radius_km) : 17;
+        html += `<option value="HUB:${hub.id}">Hub: ${escapeLocHtml(hub.city_name)} (${rad} km)</option>`;
+      });
+      select.innerHTML = html;
+
+      const validValues = ['AUTO', 'ADMIN_GPS', 'STORE_CONFIG', ...activeHubs.map(h => `HUB:${h.id}`)];
+      if (!validValues.includes(distanceRefMode)) {
+        distanceRefMode = 'AUTO';
+        safeStorageSet('admin_distance_ref_mode', distanceRefMode);
+      }
+      select.value = distanceRefMode;
+      updateReferenceLabelText();
+    }
+
+    function updateReferenceLabelText() {
+      const label = document.getElementById('dashboard-distance-ref-label');
+      if (!label) return;
+      const activeHubs = getActiveHubsWithCoords();
+
+      if (distanceRefMode === 'ADMIN_GPS') {
+        if (adminCurrentCoords) {
+          label.innerText = `Distance measured from Admin Current GPS (${Number(adminCurrentCoords.lat).toFixed(4)}, ${Number(adminCurrentCoords.lng).toFixed(4)})`;
+        } else {
+          label.innerText = `Admin GPS not detected yet — click "Use My GPS" on the right.`;
+        }
+      } else if (distanceRefMode.startsWith('HUB:')) {
+        const hubId = distanceRefMode.slice(4);
+        const hub = activeHubs.find(h => String(h.id) === hubId);
+        if (hub) {
+          label.innerText = `Distance measured from Hub: ${hub.city_name} (Zone: ${hub.radius_km || 17} km)`;
+        }
+      } else if (distanceRefMode === 'STORE_CONFIG') {
+        const lat = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.latitude) : 26.8467;
+        const lng = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.longitude) : 80.9462;
+        label.innerText = `Distance measured from Store Config (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+      } else {
+        if (activeHubs.length > 0) {
+          label.innerText = `Measuring distance from nearest active Delivery Hub (${activeHubs.length} hub${activeHubs.length > 1 ? 's' : ''}) — 17 km zone check`;
+        } else if (adminCurrentCoords) {
+          label.innerText = `Measuring distance from Admin Current GPS (${Number(adminCurrentCoords.lat).toFixed(4)}, ${Number(adminCurrentCoords.lng).toFixed(4)})`;
+        } else {
+          const lat = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.latitude) : 26.8467;
+          const lng = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.longitude) : 80.9462;
+          label.innerText = `Measuring distance from Store Location (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+        }
+      }
+    }
+
+    function changeDistanceReference(mode) {
+      distanceRefMode = mode || 'AUTO';
+      safeStorageSet('admin_distance_ref_mode', distanceRefMode);
+      if (distanceRefMode === 'ADMIN_GPS' && !adminCurrentCoords) {
+        detectAdminDashboardGps();
+        return;
+      }
+      updateReferenceLabelText();
+      renderUserDistancesDashboard();
+      renderUsersTable();
+      renderRecentOrders();
+      renderOrdersTable();
+    }
+
+    function detectAdminDashboardGps() {
+      if (!navigator.geolocation) {
+        showToast("Browser me GPS geolocation supported nahi hai.", "error");
+        return;
+      }
+      const btn = document.getElementById('btn-detect-admin-gps');
+      const txt = document.getElementById('btn-detect-admin-gps-text');
+      if (btn) btn.disabled = true;
+      if (txt) txt.innerText = "Detecting...";
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          adminCurrentCoords = {
+            lat: pos.coords.latitude,
+            lng: pos.coords.longitude,
+            updated_at: Date.now()
+          };
+          safeStorageSet('admin_current_coords', JSON.stringify(adminCurrentCoords));
+          distanceRefMode = 'ADMIN_GPS';
+          safeStorageSet('admin_distance_ref_mode', distanceRefMode);
+          if (btn) btn.disabled = false;
+          if (txt) txt.innerText = "Use My GPS";
+          populateDistanceReferenceOptions();
+          renderUserDistancesDashboard();
+          renderUsersTable();
+          renderRecentOrders();
+          renderOrdersTable();
+          showToast("Admin GPS updated! Sabhi users ki distance km me update ho gayi.", "success");
+        },
+        (err) => {
+          if (btn) btn.disabled = false;
+          if (txt) txt.innerText = "Use My GPS";
+          showToast("Admin GPS nahi mil paya: " + err.message, "warning");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    function computeDistanceFromReference(userLat, userLng) {
+      if (!hasValidCoords(userLat, userLng)) return null;
+      const activeHubs = getActiveHubsWithCoords();
+
+      if (distanceRefMode === 'ADMIN_GPS') {
+        if (!adminCurrentCoords) return null;
+        const km = calcDistanceKm(adminCurrentCoords.lat, adminCurrentCoords.lng, userLat, userLng);
+        return { km, refName: 'Admin GPS', radiusKm: 17 };
+      }
+
+      if (distanceRefMode.startsWith('HUB:')) {
+        const hubId = distanceRefMode.slice(4);
+        const hub = activeHubs.find(h => String(h.id) === hubId);
+        if (hub) {
+          const km = calcDistanceKm(Number(hub.latitude), Number(hub.longitude), userLat, userLng);
+          return { km, refName: hub.city_name || 'Hub', radiusKm: Number(hub.radius_km) || 17 };
+        }
+      }
+
+      if (distanceRefMode === 'STORE_CONFIG') {
+        const lat = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.latitude) : 26.8467;
+        const lng = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.longitude) : 80.9462;
+        const km = calcDistanceKm(lat, lng, userLat, userLng);
+        return { km, refName: 'Store', radiusKm: 17 };
+      }
+
+      // AUTO mode: nearest active Delivery Hub -> Admin GPS -> Store Config
+      if (activeHubs.length > 0) {
+        let best = null;
+        activeHubs.forEach(hub => {
+          const km = calcDistanceKm(Number(hub.latitude), Number(hub.longitude), userLat, userLng);
+          if (!best || km < best.km) {
+            best = { km, refName: hub.city_name || 'Hub', radiusKm: Number(hub.radius_km) || 17 };
+          }
+        });
+        return best;
+      }
+
+      if (adminCurrentCoords) {
+        const km = calcDistanceKm(adminCurrentCoords.lat, adminCurrentCoords.lng, userLat, userLng);
+        return { km, refName: 'Admin GPS', radiusKm: 17 };
+      }
+
+      const lat = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.latitude) : 26.8467;
+      const lng = storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude) ? Number(storeDeliveryConfig.longitude) : 80.9462;
+      const km = calcDistanceKm(lat, lng, userLat, userLng);
+      return { km, refName: 'Store', radiusKm: 17 };
+    }
+
+    function resolveUserLocation(u) {
+      const uid = u.uid || '';
+      const live = uid ? userLiveLocations[uid] : null;
+      if (live && Number.isFinite(live.latitude) && Number.isFinite(live.longitude)) {
+        const label = [live.city, live.pincode].filter(Boolean).join(', ') || live.title || 'Current Location';
+        return {
+          lat: live.latitude,
+          lng: live.longitude,
+          label,
+          detail: live.road_area || live.state || '',
+          source: 'Live GPS',
+          updatedAt: live.updated_at,
+          geocodeQuery: ''
+        };
+      }
+
+      const addr = (u.address && typeof u.address === 'object') ? u.address : null;
+      if (addr) {
+        const addrLat = parseFloat(addr.latitude);
+        const addrLng = parseFloat(addr.longitude);
+        const label = [addr.city, addr.pincode].filter(Boolean).join(', ') || addr.state || 'Saved Address';
+        const detail = [addr.house_no, addr.road_name].filter(Boolean).join(', ');
+        if (Number.isFinite(addrLat) && Number.isFinite(addrLng) && !(addrLat === 0 && addrLng === 0)) {
+          return {
+            lat: addrLat,
+            lng: addrLng,
+            label,
+            detail,
+            source: 'Saved GPS',
+            updatedAt: null,
+            geocodeQuery: ''
+          };
+        }
+      }
+
+      const userOrderWithCoords = (ordersData || []).find(o =>
+        String(o.user_id) === String(uid) &&
+        Number.isFinite(parseFloat(o.latitude)) &&
+        Number.isFinite(parseFloat(o.longitude)) &&
+        !(parseFloat(o.latitude) === 0 && parseFloat(o.longitude) === 0)
+      );
+      if (userOrderWithCoords) {
+        const addrLabel = (addr && [addr.city, addr.pincode].filter(Boolean).join(', ')) ||
+          (userOrderWithCoords.delivery_address && userOrderWithCoords.delivery_address.full_address) ||
+          'Order Location';
+        return {
+          lat: parseFloat(userOrderWithCoords.latitude),
+          lng: parseFloat(userOrderWithCoords.longitude),
+          label: addrLabel,
+          detail: addr ? [addr.house_no, addr.road_name].filter(Boolean).join(', ') : '',
+          source: 'Order GPS',
+          updatedAt: userOrderWithCoords.created_at,
+          geocodeQuery: ''
+        };
+      }
+
+      if (addr) {
+        const query = [addr.road_name, addr.city, addr.pincode, addr.state, 'India'].filter(Boolean).join(', ');
+        const fallbackQuery = [addr.city, addr.pincode, addr.state, 'India'].filter(Boolean).join(', ');
+        const cacheKey = (query || fallbackQuery).toLowerCase();
+        const cached = cacheKey ? userGeoCache[cacheKey] : null;
+        const label = [addr.city, addr.pincode].filter(Boolean).join(', ') || addr.state || 'Saved Address';
+        const detail = [addr.house_no, addr.road_name].filter(Boolean).join(', ');
+        if (cached && Number.isFinite(cached.lat) && Number.isFinite(cached.lng)) {
+          return {
+            lat: cached.lat,
+            lng: cached.lng,
+            label,
+            detail,
+            source: 'Address',
+            updatedAt: null,
+            geocodeQuery: ''
+          };
+        }
+        return {
+          lat: null,
+          lng: null,
+          label,
+          detail,
+          source: 'Address',
+          updatedAt: null,
+          geocodeQuery: query || fallbackQuery,
+          fallbackGeocodeQuery: fallbackQuery
+        };
+      }
+
+      return { lat: null, lng: null, label: 'No location', detail: '', source: 'None', updatedAt: null, geocodeQuery: '' };
+    }
+
+    function resolveOrderCoords(o) {
+      const oLat = parseFloat(o.latitude);
+      const oLng = parseFloat(o.longitude);
+      if (Number.isFinite(oLat) && Number.isFinite(oLng) && !(oLat === 0 && oLng === 0)) {
+        return { lat: oLat, lng: oLng, source: 'Order GPS' };
+      }
+      const u = (usersData || []).find(usr => String(usr.uid) === String(o.user_id));
+      if (u) {
+        const resolved = resolveUserLocation(u);
+        if (Number.isFinite(resolved.lat) && Number.isFinite(resolved.lng)) {
+          return { lat: resolved.lat, lng: resolved.lng, source: resolved.source };
+        }
+      }
+      return null;
+    }
+
+    async function queueMissingUserGeocodes() {
+      if (geoQueueRunning) return;
+      const pending = [];
+      const seenKeys = new Set();
+
+      (locationsData || []).forEach(loc => {
+        if (loc.is_active === false || hasValidCoords(loc.latitude, loc.longitude)) return;
+        const hubQuery = [loc.area_label, loc.city_name, loc.pincode, loc.state_name, 'India'].filter(Boolean).join(', ');
+        const hubFallback = [loc.pincode, loc.state_name, 'India'].filter(Boolean).join(', ') || [loc.city_name, loc.state_name, 'India'].filter(Boolean).join(', ');
+        const key = ('hub:' + (hubQuery || hubFallback)).toLowerCase();
+        if (userGeoCache[key] && hasValidCoords(userGeoCache[key].lat, userGeoCache[key].lng)) {
+          loc.latitude = userGeoCache[key].lat;
+          loc.longitude = userGeoCache[key].lng;
+        } else if (hubQuery && userGeoCache[key] === undefined && !seenKeys.has(key)) {
+          seenKeys.add(key);
+          pending.push({ key, query: hubQuery, fallback: hubFallback, hubLoc: loc });
+        }
+      });
+
+      (usersData || []).forEach(u => {
+        const loc = resolveUserLocation(u);
+        if ((loc.lat === null || loc.lng === null) && loc.geocodeQuery) {
+          const key = loc.geocodeQuery.toLowerCase();
+          if (!seenKeys.has(key) && userGeoCache[key] === undefined) {
+            seenKeys.add(key);
+            pending.push({ key, query: loc.geocodeQuery, fallback: loc.fallbackGeocodeQuery });
+          }
+        }
+      });
+
+      if (pending.length === 0) return;
+      geoQueueRunning = true;
+      let updated = false;
+      for (const item of pending.slice(0, 6)) {
+        const coords = await geocodeAddressQuery(item.query) ||
+          (item.fallback && item.fallback !== item.query ? await geocodeAddressQuery(item.fallback) : null);
+        if (coords) {
+          userGeoCache[item.key] = coords;
+          if (item.hubLoc) {
+            item.hubLoc.latitude = coords.lat;
+            item.hubLoc.longitude = coords.lng;
+          }
+          updated = true;
+        } else {
+          userGeoCache[item.key] = { notFound: true };
+        }
+      }
+      safeStorageSet('upmart_user_geo_cache', JSON.stringify(userGeoCache));
+      geoQueueRunning = false;
+      if (updated) {
+        populateDistanceReferenceOptions();
+        renderLocationsTable();
+        renderUserDistancesDashboard();
+        renderUsersTable();
+        renderRecentOrders();
+        renderOrdersTable();
+      }
+    }
+
+    function formatDistanceBadgeHtml(distInfo) {
+      if (!distInfo) {
+        return `<span class="text-xs text-gray-400">Location pending</span>`;
+      }
+      const kmText = distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1);
+      const within = distInfo.km <= (distInfo.radiusKm || 17);
+      const badgeCls = within
+        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+        : 'bg-amber-100 text-amber-800 border border-amber-200';
+      return `
+        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${badgeCls}">
+          <i class="fa-solid fa-location-arrow text-[10px]"></i> ${kmText} km
+        </span>
+        <div class="text-[11px] text-gray-400 mt-0.5">from ${escapeLocHtml(distInfo.refName)}</div>
+      `;
+    }
+
+    function renderUserDistancesDashboard() {
+      const tbody = document.getElementById('dashboard-user-distances-body');
+      if (!tbody) return;
+      updateReferenceLabelText();
+
+      if (!usersData || usersData.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-gray-400 text-sm">No registered users found.</td></tr>`;
+        return;
+      }
+
+      const enriched = usersData.map(u => {
+        const loc = resolveUserLocation(u);
+        const distInfo = (loc.lat !== null && loc.lng !== null) ? computeDistanceFromReference(loc.lat, loc.lng) : null;
+        return { u, loc, distInfo };
+      });
+
+      // Sort: Live GPS / closest users first
+      enriched.sort((a, b) => {
+        const aKm = a.distInfo ? a.distInfo.km : Number.MAX_VALUE;
+        const bKm = b.distInfo ? b.distInfo.km : Number.MAX_VALUE;
+        return aKm - bKm;
+      });
+
+      tbody.innerHTML = enriched.map(({ u, loc, distInfo }) => {
+        const name = u.name || u.full_name || 'Customer';
+        const contact = u.email || u.phone || u.number || '';
+        const uid = u.uid || '';
+        const hasCoords = loc.lat !== null && loc.lng !== null;
+        const sourceBadge = loc.source === 'Live GPS'
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-bold">LIVE GPS</span>`
+          : loc.source === 'Saved GPS' || loc.source === 'Order GPS'
+            ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-700 text-[10px] font-bold">${loc.source.toUpperCase()}</span>`
+            : loc.source === 'Address'
+              ? `<span class="px-1.5 py-0.5 rounded bg-gray-100 text-gray-600 text-[10px] font-semibold">ADDRESS</span>`
+              : '';
+        const timeText = loc.updatedAt ? ` • ${formatTimeAgo(loc.updatedAt)}` : '';
+
+        const locationHtml = hasCoords
+          ? `
+            <div class="font-medium text-gray-800">${escapeLocHtml(loc.label)} ${sourceBadge}</div>
+            <div class="text-[11px] text-gray-500">
+              ${loc.detail ? escapeLocHtml(loc.detail) + ' • ' : ''}
+              <a href="https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline font-mono">${Number(loc.lat).toFixed(4)}, ${Number(loc.lng).toFixed(4)}</a>${timeText}
+            </div>
+          `
+          : `<div class="text-xs text-gray-400">${escapeLocHtml(loc.label)}${loc.geocodeQuery ? ' (resolving coords...)' : ''}</div>`;
+
+        let zoneHtml = `<span class="px-2 py-0.5 text-[11px] rounded-full bg-gray-100 text-gray-500">No GPS</span>`;
+        if (distInfo) {
+          const maxR = distInfo.radiusKm || 17;
+          if (distInfo.km <= maxR) {
+            zoneHtml = `<span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-700">Within ${maxR} km</span>`;
+          } else {
+            zoneHtml = `<span class="px-2.5 py-1 text-[11px] font-semibold rounded-full bg-red-100 text-red-700">Outside (${maxR} km max)</span>`;
+          }
+        }
+
+        return `
+          <tr class="hover:bg-gray-50/60 transition">
+            <td class="p-4">
+              <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-brand-100 text-brand-700 font-bold flex items-center justify-center text-xs uppercase">${escapeLocHtml(name.charAt(0))}</div>
+                <div>
+                  <div class="font-semibold text-gray-900">${escapeLocHtml(name)}</div>
+                  <div class="text-[11px] text-gray-400 font-mono">${escapeLocHtml(contact)}</div>
+                </div>
+              </div>
+            </td>
+            <td class="p-4">${locationHtml}</td>
+            <td class="p-4">${formatDistanceBadgeHtml(distInfo)}</td>
+            <td class="p-4">${zoneHtml}</td>
+            <td class="p-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                ${hasCoords ? `<a href="https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}" target="_blank" rel="noopener" class="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-blue-700 font-medium rounded-lg text-xs transition" title="Open on Map"><i class="fa-solid fa-map-location-dot"></i></a>` : ''}
+                <button onclick="prepareNotificationForUser('${escapeLocHtml(uid)}')" class="px-2.5 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-600 font-medium rounded-lg text-xs transition">
+                  <i class="fa-solid fa-paper-plane"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
     function renderUsersTable() {
       const tbody = document.getElementById('users-tbody');
       if (!tbody) return;
@@ -852,7 +1677,7 @@
       });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400 text-sm">No registered users found</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="6" class="py-8 text-center text-gray-400 text-sm">No registered users found</td></tr>`;
         return;
       }
 
@@ -860,9 +1685,26 @@
         const name = u.name || u.full_name || 'Customer';
         const contact = u.email || u.phone || u.number || 'N/A';
         const uid = u.uid || 'N/A';
+        const loc = resolveUserLocation(u);
+        const distInfo = (loc.lat !== null && loc.lng !== null) ? computeDistanceFromReference(loc.lat, loc.lng) : null;
         const fcmBadge = u.fcm_token
           ? `<span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-100 text-emerald-700 rounded-full">FCM Ready</span>`
           : `<span class="px-2.5 py-1 text-[11px] font-semibold bg-gray-100 text-gray-500 rounded-full">No Token</span>`;
+
+        const locCellHtml = distInfo
+          ? `
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="px-2 py-0.5 rounded-full text-xs font-bold ${distInfo.km <= (distInfo.radiusKm || 17) ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                ${distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1)} km
+              </span>
+              <span class="text-xs font-medium text-gray-800">${escapeLocHtml(loc.label)}</span>
+            </div>
+            <div class="text-[11px] text-gray-400 mt-0.5">
+              ${escapeLocHtml(loc.source)} • from ${escapeLocHtml(distInfo.refName)}
+              ${loc.lat !== null ? ` • <a href="https://www.google.com/maps?q=${Number(loc.lat)},${Number(loc.lng)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline">Map</a>` : ''}
+            </div>
+          `
+          : `<span class="text-xs text-gray-400">${escapeLocHtml(loc.label)}</span>`;
 
         return `
           <tr class="hover:bg-gray-50/50 transition">
@@ -875,6 +1717,7 @@
               </div>
             </td>
             <td class="py-3 px-4 text-xs font-mono text-gray-600">${contact}</td>
+            <td class="py-3 px-4">${locCellHtml}</td>
             <td class="py-3 px-4 text-xs font-mono text-gray-500 select-all">${uid}</td>
             <td class="py-3 px-4">${fcmBadge}</td>
             <td class="py-3 px-4 text-right">
@@ -933,20 +1776,28 @@
       const recent = ordersData.slice(0, 5);
 
       if (recent.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" class="p-4 text-center text-gray-400">No orders found.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" class="p-4 text-center text-gray-400">No orders found.</td></tr>';
         return;
       }
 
-      tbody.innerHTML = recent.map(o => `
+      tbody.innerHTML = recent.map(o => {
+        const coords = resolveOrderCoords(o);
+        const distInfo = coords ? computeDistanceFromReference(coords.lat, coords.lng) : null;
+        const distHtml = distInfo
+          ? `<span class="px-2 py-0.5 rounded-full text-xs font-bold ${distInfo.km <= (distInfo.radiusKm || 17) ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-700'}">${distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1)} km</span>`
+          : `<span class="text-xs text-gray-400">—</span>`;
+        return `
         <tr class="hover:bg-gray-50/50">
           <td class="p-4 font-semibold text-brand-600">#${o.order_number || o.id}</td>
           <td class="p-4">${o.customer_name || 'Customer'}<br><span class="text-xs text-gray-400">${o.customer_phone || ''}</span></td>
+          <td class="p-4">${distHtml}</td>
           <td class="p-4 font-bold text-gray-900">₹${parseFloat(o.final_amount || 0).toFixed(2)}</td>
           <td class="p-4 text-xs font-medium">${o.payment_method || 'COD'}</td>
           <td class="p-4"><span class="px-2.5 py-1 rounded-full text-xs font-semibold badge-${o.order_status || 'Pending'}">${o.order_status || 'Pending'}</span></td>
           <td class="p-4 text-xs text-gray-400">${formatDate(o.created_at)}</td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     }
 
     // Render Orders Table
@@ -959,12 +1810,18 @@
 
       tbody.innerHTML = ordersData.map(o => {
         const items = Array.isArray(o.order_items) ? o.order_items : [];
+        const coords = resolveOrderCoords(o);
+        const distInfo = coords ? computeDistanceFromReference(coords.lat, coords.lng) : null;
+        const distLine = distInfo
+          ? `<div class="mt-1 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold ${distInfo.km <= (distInfo.radiusKm || 17) ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}"><i class="fa-solid fa-route text-[9px]"></i> ${distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1)} km from ${escapeLocHtml(distInfo.refName)}</div>`
+          : '';
         return `
           <tr class="hover:bg-gray-50/80 transition">
             <td class="p-4 font-semibold text-brand-600">#${o.order_number || o.id}</td>
             <td class="p-4">
               <div class="font-medium text-gray-900">${o.customer_name || 'N/A'}</div>
               <div class="text-xs text-gray-400">${o.customer_phone || ''}</div>
+              ${distLine}
             </td>
             <td class="p-4 text-center">${items.length} items</td>
             <td class="p-4 font-bold text-gray-900">₹${parseFloat(o.final_amount || 0).toFixed(2)}</td>
@@ -1067,14 +1924,31 @@
     // Update Order Status in Supabase & Dispatch FCM Push Notification
     async function updateOrderStatus(orderId, newStatus) {
       try {
-        const { error } = await supabaseClient.from('orders').update({ order_status: newStatus }).eq('id', orderId);
+        const order = ordersData.find(o => String(o.id) === String(orderId));
+        let deliveryOtp = (order && (order.delivery_otp || (order.delivery_address && order.delivery_address.delivery_otp))) || '';
+        const updatePayload = { order_status: newStatus };
+
+        if (!deliveryOtp && ['Confirmed', 'Shipped', 'Out for Delivery'].includes(newStatus)) {
+          deliveryOtp = String(Math.floor(1000 + Math.random() * 9000));
+          const addrObj = (order && order.delivery_address && typeof order.delivery_address === 'object') ? { ...order.delivery_address } : {};
+          addrObj.delivery_otp = deliveryOtp;
+          updatePayload.delivery_address = addrObj;
+        }
+
+        const { error } = await supabaseClient.from('orders').update(updatePayload).eq('id', orderId);
         if (error) throw error;
 
-        const order = ordersData.find(o => String(o.id) === String(orderId));
         if (order && (order.user_id || order.uid)) {
           const targetUid = order.user_id || order.uid;
-          const notifTitle = "Order Status Updated";
-          const notifBody = `Your order #${order.order_number || orderId} is now ${newStatus}.`;
+          const items = Array.isArray(order.order_items) ? order.order_items : [];
+          let prodSummary = '';
+          if (items.length > 0 && items[0].product_name) {
+            prodSummary = items.length > 1 ? `${items[0].product_name} (+${items.length - 1} more)` : items[0].product_name;
+          }
+
+          const showOtp = deliveryOtp && !['Delivered', 'Cancelled'].includes(newStatus);
+          const notifTitle = showOtp ? `Order ${newStatus} • OTP: ${deliveryOtp}` : `Order ${newStatus}`;
+          const notifBody = `Order #${order.order_number || orderId}${prodSummary ? ' (' + prodSummary + ')' : ''} is now ${newStatus}.${showOtp ? ' Share Delivery OTP: ' + deliveryOtp + ' at delivery.' : ''}`;
 
           // 1. Dispatch FCM Push Notification directly to customer device
           const userObj = usersData.find(u => String(u.uid) === String(targetUid));
@@ -1082,10 +1956,9 @@
             await sendFcmPushNotification(userObj.fcm_token, notifTitle, notifBody, orderId, order.order_number);
           }
 
-          // 2. Insert into Supabase table for in-app feed (gracefully catch RLS error)
+          // 2. Insert into Supabase table for in-app feed
           try {
             const notifPayload = {
-              uid: targetUid,
               user_id: targetUid,
               title: notifTitle,
               message: notifBody,
@@ -1131,6 +2004,9 @@
       document.getElementById('modal-update-order-status').value = selectedOrder.order_status || 'Pending';
 
       const items = Array.isArray(selectedOrder.order_items) ? selectedOrder.order_items : [];
+      const deliveryOtp = selectedOrder.delivery_otp || (selectedOrder.delivery_address && selectedOrder.delivery_address.delivery_otp) || '';
+      const orderCoords = resolveOrderCoords(selectedOrder);
+      const orderDist = orderCoords ? computeDistanceFromReference(orderCoords.lat, orderCoords.lng) : null;
 
       let content = `
         <div class="grid grid-cols-2 gap-4 bg-gray-50 p-4 rounded-xl text-xs border border-gray-200">
@@ -1139,10 +2015,13 @@
             <div class="font-bold text-gray-800 text-sm">${selectedOrder.customer_name || 'N/A'}</div>
             <div>Phone: ${selectedOrder.customer_phone || 'N/A'}</div>
             <div>User ID: ${selectedOrder.user_id || 'N/A'}</div>
+            ${deliveryOtp ? `<div class="mt-2 inline-block px-2.5 py-1 rounded-md bg-emerald-100 text-emerald-800 font-bold">Delivery OTP: ${deliveryOtp}</div>` : ''}
           </div>
           <div>
             <span class="font-semibold text-gray-500 uppercase block mb-1">Shipping Address</span>
-            <div class="text-gray-700 leading-snug">${selectedOrder.address || selectedOrder.full_address || 'No address provided'}</div>
+            <div class="text-gray-700 leading-snug">${selectedOrder.address || selectedOrder.full_address || (selectedOrder.delivery_address && selectedOrder.delivery_address.full_address) || 'No address provided'}</div>
+            ${orderDist ? `<div class="mt-2 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-indigo-100 text-indigo-800 font-bold"><i class="fa-solid fa-route"></i> ${orderDist.km < 10 ? orderDist.km.toFixed(2) : orderDist.km.toFixed(1)} km from ${escapeLocHtml(orderDist.refName)}</div>` : ''}
+            ${orderCoords ? `<div class="mt-1"><a href="https://www.google.com/maps?q=${Number(orderCoords.lat)},${Number(orderCoords.lng)}" target="_blank" rel="noopener" class="text-brand-600 hover:underline font-medium">Open GPS Pin on Map</a></div>` : ''}
           </div>
         </div>
 
@@ -1202,8 +2081,12 @@
         const pName = p.product_name || p.name || 'Unnamed Product';
         const pImg = p.product_image || p.image || 'https://via.placeholder.com/40';
         const pCat = p.product_category || p.category || 'Uncategorized';
-        const pPrice = parseFloat(p.product_selling_price || p.selling_price || p.product_price || p.price || 0).toFixed(2);
-        const pMrp = parseFloat(p.product_mrp || p.mrp || 0).toFixed(2);
+        const rawSelling = parseFloat(p.product_selling_price || p.selling_price || 0);
+        const rawPrice = parseFloat(p.product_price || p.price || 0);
+        const pPrice = (rawSelling > 0 ? rawSelling : rawPrice).toFixed(2);
+        const rawMrp = parseFloat(p.product_mrp || p.mrp || 0);
+        const rawMainPrice = parseFloat(p.product_main_price || p.main_price || 0);
+        const pMrp = (rawMrp > 0 ? rawMrp : (rawMainPrice > 0 ? rawMainPrice : parseFloat(pPrice))).toFixed(2);
         const pStock = parseInt(p.product_stock || p.stock || 0);
 
         return `
@@ -1390,8 +2273,10 @@
       }
       pSubCatSelect.value = subCatVal;
 
-      document.getElementById('p-selling-price').value = p.product_selling_price || p.selling_price || p.product_price || "";
-      document.getElementById('p-mrp').value = p.product_mrp || p.mrp || "";
+      const spVal = parseFloat(p.product_selling_price || p.selling_price || 0) > 0 ? (p.product_selling_price || p.selling_price) : (p.product_price || p.price || "");
+      const mrpVal = parseFloat(p.product_mrp || p.mrp || 0) > 0 ? (p.product_mrp || p.mrp) : (p.product_main_price || p.main_price || "");
+      document.getElementById('p-selling-price').value = spVal;
+      document.getElementById('p-mrp').value = mrpVal;
       document.getElementById('p-stock').value = p.product_stock || p.stock || 10;
       document.getElementById('p-size').value = p.product_size || "";
       document.getElementById('p-image1').value = p.product_image || p.image || "";
@@ -1607,7 +2492,6 @@
         created_at: new Date().toISOString()
       };
       if (userId) {
-        payload.uid = userId;
         payload.user_id = userId;
       }
 
@@ -1630,12 +2514,420 @@
       }
     }
 
+    // Delivery Locations Management
+    const LOCATION_FALLBACK_UID = '__DELIVERY_LOCATION__';
+    let locationsUseFallback = false;
+
+    function escapeLocHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function mapFallbackLocationRow(row) {
+      let meta = {};
+      try { meta = JSON.parse(row.message || '{}'); } catch (_) {}
+      const isActive = meta.is_active !== undefined ? Boolean(meta.is_active) : (row.is_read !== false);
+      const lat = meta.latitude !== undefined && meta.latitude !== null && meta.latitude !== '' ? Number(meta.latitude) : null;
+      const lng = meta.longitude !== undefined && meta.longitude !== null && meta.longitude !== '' ? Number(meta.longitude) : null;
+      const rad = meta.radius_km ? Number(meta.radius_km) : 17;
+      return {
+        id: row.id,
+        city_name: row.title || '',
+        pincode: row.order_id || '',
+        area_label: meta.area_label || '',
+        state_name: meta.state_name || '',
+        latitude: Number.isFinite(lat) ? lat : null,
+        longitude: Number.isFinite(lng) ? lng : null,
+        radius_km: Number.isFinite(rad) && rad > 0 ? rad : 17,
+        is_active: isActive,
+        created_at: row.created_at
+      };
+    }
+
+    async function fetchServiceableLocations() {
+      const alertBox = document.getElementById('locations-sql-alert');
+      try {
+        const { data, error } = await supabaseClient
+          .from('serviceable_locations')
+          .select('*')
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        locationsUseFallback = false;
+        locationsData = (data || []).map(row => ({
+          ...row,
+          radius_km: row.radius_km ? Number(row.radius_km) : 17
+        }));
+        if (alertBox) alertBox.classList.add('hidden');
+      } catch (e) {
+        const msg = (e && (e.message || e.details || '')).toLowerCase();
+        const isMissingTable = e && (e.code === 'PGRST205' || e.status === 404 || msg.includes('serviceable_locations') || msg.includes('does not exist'));
+        if (isMissingTable) {
+          try {
+            const { data: fbData, error: fbErr } = await supabaseClient
+              .from('notifications')
+              .select('*')
+              .eq('user_id', LOCATION_FALLBACK_UID)
+              .order('created_at', { ascending: false });
+            if (fbErr) throw fbErr;
+            locationsUseFallback = true;
+            locationsData = (fbData || []).map(mapFallbackLocationRow);
+            if (alertBox) alertBox.classList.add('hidden');
+          } catch (fbCatch) {
+            console.error("Fallback Delivery Locations Error:", fbCatch);
+            locationsData = [];
+            if (alertBox) alertBox.classList.remove('hidden');
+          }
+        } else {
+          console.error("Fetch Serviceable Locations Error:", e);
+          locationsData = [];
+        }
+      }
+      locationsData.forEach(loc => {
+        if (!hasValidCoords(loc.latitude, loc.longitude)) {
+          const hubQuery = [loc.area_label, loc.city_name, loc.pincode, loc.state_name, 'India'].filter(Boolean).join(', ');
+          const key = ('hub:' + hubQuery).toLowerCase();
+          if (userGeoCache[key] && hasValidCoords(userGeoCache[key].lat, userGeoCache[key].lng)) {
+            loc.latitude = userGeoCache[key].lat;
+            loc.longitude = userGeoCache[key].lng;
+          }
+        }
+      });
+      updateLocationsBadge();
+      renderLocationsTable();
+      populateDistanceReferenceOptions();
+      renderUserDistancesDashboard();
+      renderUsersTable();
+    }
+
+    function updateLocationsBadge() {
+      const badge = document.getElementById('badge-locations-count');
+      if (!badge) return;
+      const activeCount = locationsData.filter(l => l.is_active !== false).length;
+      badge.innerText = activeCount;
+      if (activeCount > 0) {
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderLocationsTable() {
+      const tbody = document.getElementById('locations-tbody');
+      if (!tbody) return;
+
+      const query = (document.getElementById('location-search')?.value || '').toLowerCase().trim();
+      const filtered = locationsData.filter(l => {
+        const city = (l.city_name || '').toLowerCase();
+        const area = (l.area_label || '').toLowerCase();
+        const pin = (l.pincode || '').toLowerCase();
+        const state = (l.state_name || '').toLowerCase();
+        return city.includes(query) || area.includes(query) || pin.includes(query) || state.includes(query);
+      });
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-gray-400 text-sm">No delivery locations added yet.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(loc => {
+        const isActive = loc.is_active !== false;
+        const radiusKm = loc.radius_km ? Number(loc.radius_km) : 17;
+        const hasCoords = hasValidCoords(loc.latitude, loc.longitude);
+        const statusBadge = isActive
+          ? `<span class="px-2.5 py-1 text-[11px] font-semibold bg-emerald-100 text-emerald-700 rounded-full">Active</span>`
+          : `<span class="px-2.5 py-1 text-[11px] font-semibold bg-gray-100 text-gray-500 rounded-full">Paused</span>`;
+        const toggleLabel = isActive ? 'Pause' : 'Activate';
+        const toggleStyle = isActive
+          ? 'bg-amber-50 hover:bg-amber-100 text-amber-700'
+          : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700';
+
+        const coverageHtml = `
+          <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 text-[11px] font-semibold">
+            <i class="fa-solid fa-circle-dot text-[9px]"></i> Within ${radiusKm} km
+          </div>
+          <div class="text-[11px] text-gray-400 mt-0.5">
+            ${hasCoords
+              ? `<a href="https://www.google.com/maps?q=${Number(loc.latitude)},${Number(loc.longitude)}" target="_blank" rel="noopener" class="hover:text-brand-600 underline font-mono">${Number(loc.latitude).toFixed(4)}, ${Number(loc.longitude).toFixed(4)}</a>`
+              : `${escapeLocHtml(loc.state_name || 'City/Pincode match')}`}
+          </div>
+        `;
+
+        return `
+          <tr class="hover:bg-gray-50/50 transition">
+            <td class="py-3 px-4">
+              <div class="font-semibold text-gray-900">${escapeLocHtml(loc.city_name)}</div>
+              ${loc.area_label ? `<div class="text-xs text-gray-500">${escapeLocHtml(loc.area_label)}</div>` : ''}
+            </td>
+            <td class="py-3 px-4 font-mono text-xs">${loc.pincode ? escapeLocHtml(loc.pincode) : '<span class="text-gray-400">All Pincodes</span>'}</td>
+            <td class="py-3 px-4">${coverageHtml}</td>
+            <td class="py-3 px-4">${statusBadge}</td>
+            <td class="py-3 px-4 text-right">
+              <div class="inline-flex items-center gap-1.5">
+                <button onclick="toggleServiceableLocation(${Number(loc.id)}, ${isActive})" class="px-2.5 py-1.5 ${toggleStyle} font-medium rounded-lg text-xs transition">
+                  ${toggleLabel}
+                </button>
+                <button onclick="deleteServiceableLocation(${Number(loc.id)})" class="px-2.5 py-1.5 bg-red-50 hover:bg-red-100 text-red-600 font-medium rounded-lg text-xs transition" title="Delete Location">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function geocodeAddressQuery(query) {
+      if (!query) return null;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=${encodeURIComponent(query)}`);
+        if (!res.ok) return null;
+        const arr = await res.json();
+        if (Array.isArray(arr) && arr.length > 0) {
+          const lat = parseFloat(arr[0].lat);
+          const lng = parseFloat(arr[0].lon);
+          if (Number.isFinite(lat) && Number.isFinite(lng)) {
+            return { lat, lng };
+          }
+        }
+      } catch (e) {
+        console.warn("Geocode lookup notice:", e);
+      }
+      return null;
+    }
+
+    function useAdminCurrentLocation() {
+      if (!navigator.geolocation) {
+        showToast("Browser me GPS geolocation supported nahi hai.", "error");
+        return;
+      }
+      const btn = document.getElementById('btn-admin-current-location');
+      const txt = document.getElementById('btn-admin-loc-text');
+      if (btn) btn.disabled = true;
+      if (txt) txt.innerText = "Detecting Current GPS Location...";
+
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          document.getElementById('loc-lat').value = lat.toFixed(6);
+          document.getElementById('loc-lng').value = lng.toFixed(6);
+
+          try {
+            const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&addressdetails=1`);
+            if (res.ok) {
+              const data = await res.json();
+              const addr = data.address || {};
+              const city = addr.city || addr.town || addr.village || addr.state_district || addr.county || '';
+              const areaParts = [addr.suburb, addr.neighbourhood, addr.road, addr.residential].filter(Boolean);
+              const pincode = addr.postcode || '';
+              const state = addr.state || '';
+              if (city) document.getElementById('loc-city').value = city;
+              if (areaParts.length > 0) document.getElementById('loc-area').value = [...new Set(areaParts)].slice(0, 2).join(', ');
+              if (pincode) document.getElementById('loc-pincode').value = pincode;
+              if (state) document.getElementById('loc-state').value = state;
+            }
+          } catch (e) {
+            console.warn("Reverse geocode error:", e);
+          }
+
+          if (btn) btn.disabled = false;
+          if (txt) txt.innerText = "Use My Current Location (GPS)";
+          showToast("Current location detected! 17 km radius ready to save.", "success");
+        },
+        (err) => {
+          if (btn) btn.disabled = false;
+          if (txt) txt.innerText = "Use My Current Location (GPS)";
+          showToast("Location permission denied ya GPS off hai (" + err.message + ").", "warning");
+        },
+        { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+      );
+    }
+
+    async function findLocationCoordinates() {
+      const city = document.getElementById('loc-city').value.trim();
+      const area = document.getElementById('loc-area').value.trim();
+      const pincode = document.getElementById('loc-pincode').value.trim();
+      const state = document.getElementById('loc-state').value.trim();
+      const q = [area, city, pincode, state, 'India'].filter(Boolean).join(', ');
+      if (!q || q === 'India') {
+        showToast("Pehle City ya Pincode enter karein.", "warning");
+        return;
+      }
+      showToast("Finding GPS coordinates...", "info");
+      const coords = await geocodeAddressQuery(q) || await geocodeAddressQuery([city, state, 'India'].filter(Boolean).join(', '));
+      if (coords) {
+        document.getElementById('loc-lat').value = coords.lat.toFixed(6);
+        document.getElementById('loc-lng').value = coords.lng.toFixed(6);
+        showToast("GPS coordinates mil gaye!", "success");
+      } else {
+        showToast("Coordinates auto-detect nahi ho paye; city/pincode se save ho jayega.", "warning");
+      }
+    }
+
+    async function insertFallbackLocation(city, area, pincode, state, latitude, longitude, radiusKm) {
+      const { error } = await supabaseClient.from('notifications').insert([{
+        user_id: LOCATION_FALLBACK_UID,
+        title: city,
+        order_id: pincode,
+        message: JSON.stringify({
+          area_label: area,
+          state_name: state,
+          latitude: latitude,
+          longitude: longitude,
+          radius_km: radiusKm,
+          is_active: true
+        }),
+        is_read: true,
+        created_at: new Date().toISOString()
+      }]);
+      if (error) throw error;
+    }
+
+    async function addServiceableLocation(e) {
+      e.preventDefault();
+      const city = document.getElementById('loc-city').value.trim();
+      const area = document.getElementById('loc-area').value.trim();
+      const pincode = document.getElementById('loc-pincode').value.trim();
+      const state = document.getElementById('loc-state').value.trim();
+      const rawRadius = parseFloat(document.getElementById('loc-radius').value);
+      const radiusKm = Number.isFinite(rawRadius) && rawRadius > 0 ? rawRadius : 17;
+
+      let rawLat = parseFloat(document.getElementById('loc-lat').value);
+      let rawLng = parseFloat(document.getElementById('loc-lng').value);
+      let latitude = Number.isFinite(rawLat) ? rawLat : null;
+      let longitude = Number.isFinite(rawLng) ? rawLng : null;
+
+      if (!city) {
+        showToast("City name is required", "warning");
+        return;
+      }
+
+      if (latitude === null || longitude === null) {
+        const q = [area, city, pincode, state, 'India'].filter(Boolean).join(', ');
+        const found = await geocodeAddressQuery(q) || await geocodeAddressQuery([city, state, 'India'].filter(Boolean).join(', '));
+        if (found) {
+          latitude = found.lat;
+          longitude = found.lng;
+        }
+      }
+
+      try {
+        if (!locationsUseFallback) {
+          const { error } = await supabaseClient.from('serviceable_locations').insert([{
+            city_name: city,
+            area_label: area,
+            pincode: pincode,
+            state_name: state,
+            latitude: latitude,
+            longitude: longitude,
+            radius_km: radiusKm,
+            is_active: true
+          }]);
+          if (error) {
+            const msg = (error.message || '').toLowerCase();
+            if (error.code === 'PGRST205' || error.status === 404 || msg.includes('serviceable_locations') || msg.includes('does not exist')) {
+              locationsUseFallback = true;
+              await insertFallbackLocation(city, area, pincode, state, latitude, longitude, radiusKm);
+            } else {
+              throw error;
+            }
+          }
+        } else {
+          await insertFallbackLocation(city, area, pincode, state, latitude, longitude, radiusKm);
+        }
+
+        showToast(`Delivery location "${city}" (${radiusKm} km area) added!`, "success");
+        document.getElementById('location-form').reset();
+        document.getElementById('loc-state').value = "Uttar Pradesh";
+        document.getElementById('loc-radius').value = "17";
+        await fetchServiceableLocations();
+      } catch (err) {
+        console.error("Add Location Error:", err);
+        showToast("Failed to add location: " + (err.message || "Unknown error"), "error");
+      }
+    }
+
+    async function toggleServiceableLocation(id, currentActive) {
+      try {
+        if (!locationsUseFallback) {
+          const { error } = await supabaseClient
+            .from('serviceable_locations')
+            .update({ is_active: !currentActive })
+            .eq('id', id);
+          if (error) throw error;
+        } else {
+          const loc = locationsData.find(l => Number(l.id) === Number(id));
+          const { error } = await supabaseClient
+            .from('notifications')
+            .update({
+              message: JSON.stringify({
+                area_label: loc ? (loc.area_label || '') : '',
+                state_name: loc ? (loc.state_name || '') : '',
+                latitude: loc ? loc.latitude : null,
+                longitude: loc ? loc.longitude : null,
+                radius_km: loc && loc.radius_km ? loc.radius_km : 17,
+                is_active: !currentActive
+              }),
+              is_read: !currentActive
+            })
+            .eq('id', id)
+            .eq('user_id', LOCATION_FALLBACK_UID);
+          if (error) throw error;
+        }
+        showToast(`Location ${!currentActive ? 'activated' : 'paused'}!`, "success");
+        await fetchServiceableLocations();
+      } catch (err) {
+        showToast("Failed to update location status: " + (err.message || ""), "error");
+      }
+    }
+
+    async function deleteServiceableLocation(id) {
+      if (!confirm("Delete this delivery location?")) return;
+      try {
+        if (!locationsUseFallback) {
+          const { error } = await supabaseClient
+            .from('serviceable_locations')
+            .delete()
+            .eq('id', id);
+          if (error) throw error;
+        } else {
+          const { error } = await supabaseClient
+            .from('notifications')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', LOCATION_FALLBACK_UID);
+          if (error) throw error;
+        }
+        showToast("Delivery location deleted!", "info");
+        await fetchServiceableLocations();
+      } catch (err) {
+        showToast("Failed to delete location: " + (err.message || ""), "error");
+      }
+    }
+
+    function copyLocationsSql() {
+      const sqlEl = document.getElementById('locations-setup-sql');
+      if (!sqlEl) return;
+      const sqlText = sqlEl.innerText;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(sqlText).then(() => {
+          showToast("SQL copied to clipboard! Paste & run in Supabase SQL Editor.", "success");
+        });
+      } else {
+        showToast("Select the SQL box and copy manually.", "info");
+      }
+    }
+
     // Save API & Firebase FCM Settings
     function saveApiSettings() {
       SUPABASE_URL = document.getElementById('cfg-url').value.trim();
       SUPABASE_KEY = document.getElementById('cfg-key').value.trim();
       FCM_SERVER_KEY = document.getElementById('cfg-fcm-key').value.trim();
-      localStorage.setItem('cfg_fcm_key', FCM_SERVER_KEY);
+      safeStorageSet('cfg_fcm_key', FCM_SERVER_KEY);
       initSupabase();
       loadAllData();
       showToast("API & Firebase FCM settings updated!", "success");
@@ -1663,6 +2955,11 @@
 
     // Charts Rendering
     function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const canvas1 = document.getElementById('chart-orders');
+      const canvas2 = document.getElementById('chart-categories');
+      if (!canvas1 || !canvas2) return;
+
       // Order Status Chart
       const statusCounts = {};
       ordersData.forEach(o => {
@@ -1670,7 +2967,7 @@
         statusCounts[st] = (statusCounts[st] || 0) + 1;
       });
 
-      const ctx1 = document.getElementById('chart-orders').getContext('2d');
+      const ctx1 = canvas1.getContext('2d');
       if (chartOrders) chartOrders.destroy();
       chartOrders = new Chart(ctx1, {
         type: 'bar',
@@ -1697,7 +2994,7 @@
         catCounts[cat] = (catCounts[cat] || 0) + 1;
       });
 
-      const ctx2 = document.getElementById('chart-categories').getContext('2d');
+      const ctx2 = canvas2.getContext('2d');
       if (chartCategories) chartCategories.destroy();
       chartCategories = new Chart(ctx2, {
         type: 'doughnut',

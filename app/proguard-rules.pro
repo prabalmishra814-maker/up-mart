@@ -26,7 +26,7 @@
 -keep class * implements com.google.gson.JsonDeserializer
 
 # Keep Models (Crucial for JSON parsing)
--keep class com.amstudio.lightbasket.models.** { *; }
+-keep class com.amstudio.upmart.models.** { *; }
 
 # OkHttp
 -dontwarn okhttp3.**

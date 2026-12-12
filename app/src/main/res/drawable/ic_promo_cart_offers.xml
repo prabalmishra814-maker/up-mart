@@ -1,0 +1,77 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="76dp"
+    android:viewportWidth="96"
+    android:viewportHeight="76">
+    <!-- Subtle glow behind cart -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M48,38m-30,0a30,26 0,1 0,60 0a30,26 0,1 0,-60 0" />
+    <!-- Fresh items inside cart -->
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M24,27 C24,18 32,12 40,14 C44,10 52,11 55,17 C60,15 65,20 63,27 Z" />
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M31,27 m-6,0 a6,6 0,1 0,12 0 a6,6 0,1 0,-12 0" />
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M44,24 m-7,0 a7,6 0,1 0,14 0 a7,6 0,1 0,-14 0" />
+    <path
+        android:fillColor="#FB923C"
+        android:pathData="M55,26 m-5.5,0 a5.5,5.5 0,1 0,11 0 a5.5,5.5 0,1 0,-11 0" />
+    <!-- Cart handle & basket frame -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M8,18 L17,18 L25,52 L65,52 L72,26 L20,26"
+        android:strokeWidth="3.2"
+        android:strokeColor="#E5E7EB"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <!-- Cart grid lines -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M23,35 L69,35 M24,44 L67,44 M34,26 L36,52 M46,26 L46,52 M58,26 L56,52"
+        android:strokeWidth="1.8"
+        android:strokeColor="#D1D5DB"
+        android:strokeLineCap="round" />
+    <!-- Cart wheels -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M30,61 m-4.5,0 a4.5,4.5 0,1 0,9 0 a4.5,4.5 0,1 0,-9 0" />
+    <path
+        android:fillColor="#4C1D95"
+        android:pathData="M30,61 m-1.8,0 a1.8,1.8 0,1 0,3.6 0 a1.8,1.8 0,1 0,-3.6 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M59,61 m-4.5,0 a4.5,4.5 0,1 0,9 0 a4.5,4.5 0,1 0,-9 0" />
+    <path
+        android:fillColor="#4C1D95"
+        android:pathData="M59,61 m-1.8,0 a1.8,1.8 0,1 0,3.6 0 a1.8,1.8 0,1 0,-3.6 0" />
+    <!-- Red % Hang Tag -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M68,26 L75,20"
+        android:strokeWidth="1.6"
+        android:strokeColor="#FDE047"
+        android:strokeLineCap="round" />
+    <path
+        android:fillColor="#FF1F0A"
+        android:pathData="M71,19 L87,22 L89,40 L74,47 L67,33 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M74,26 m-1.6,0 a1.6,1.6 0,1 0,3.2 0 a1.6,1.6 0,1 0,-3.2 0" />
+    <!-- % Symbol on Tag -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M76,32 m-2,0 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M83,38 m-2,0 a2,2 0,1 0,4 0 a2,2 0,1 0,-4 0" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:pathData="M83,31 L76,39"
+        android:strokeWidth="1.8"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round" />
+</vector>

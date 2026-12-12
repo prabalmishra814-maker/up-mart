@@ -1,20 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/replace_details_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA">
+    android:background="#F8F9FA"
+    android:orientation="vertical">
 
-    <com.google.android.material.appbar.AppBarLayout
+    <!-- Curved Red Gradient Header -->
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@color/white"
-        app:elevation="0dp">
+        android:background="@drawable/bg_home_red_header"
+        android:elevation="4dp"
+        android:orientation="vertical"
+        android:paddingBottom="10dp">
+
+        <View
+            android:id="@+id/status_bar_bg"
+            android:layout_width="match_parent"
+            android:layout_height="0dp" />
 
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             android:layout_height="?attr/actionBarSize"
+            android:background="@android:color/transparent"
             app:contentInsetStart="0dp">
 
             <LinearLayout
@@ -26,17 +37,17 @@
 
                 <ImageView
                     android:id="@+id/btnBack"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:background="?attr/selectableItemBackgroundBorderless"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_back_chevron"
-                    app:tint="@color/black" />
+                    android:padding="6dp"
+                    android:src="@drawable/ic_arrow_back"
+                    app:tint="@color/white" />
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="16dp"
+                    android:layout_marginStart="10dp"
                     android:layout_weight="1"
                     android:orientation="vertical">
 
@@ -45,8 +56,8 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="#REP-123456"
-                        android:textColor="@color/black"
-                        android:textSize="18sp"
+                        android:textColor="@color/white"
+                        android:textSize="17.5sp"
                         android:textStyle="bold" />
 
                     <TextView
@@ -54,46 +65,51 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="View Replacement Details"
-                        android:textColor="@color/text_subtitle"
+                        android:textColor="#FFE4E0"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <ImageView
                     android:id="@+id/btnHelp"
-                    android:layout_width="24dp"
-                    android:layout_height="24dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:padding="5dp"
                     android:src="@drawable/ic_help"
-                    app:tint="@color/accent_blue" />
+                    app:tint="@color/white" />
             </LinearLayout>
         </androidx.appcompat.widget.Toolbar>
-    </com.google.android.material.appbar.AppBarLayout>
+    </LinearLayout>
 
     <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
         android:id="@+id/swipe_refresh"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
         <androidx.core.widget.NestedScrollView
             android:layout_width="match_parent"
-            android:layout_height="match_parent">
+            android:layout_height="match_parent"
+            android:clipToPadding="false">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="100dp">
+                android:paddingTop="14dp"
+                android:paddingBottom="40dp">
 
-                <!-- Replacement Status Header Card -->
+                <!-- Replacement Tracking Card -->
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_margin="12dp"
+                    android:layout_marginHorizontal="16dp"
+                    android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="1dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#EEF0F2">
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -105,31 +121,32 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Replacement Tracking"
-                            android:textColor="@color/black"
+                            android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
 
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
-                            android:background="#FFF7ED"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_order_id_pill"
                             android:gravity="center_vertical"
                             android:orientation="horizontal"
-                            android:padding="10dp">
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="9dp">
 
                             <ImageView
                                 android:layout_width="16dp"
                                 android:layout_height="16dp"
                                 android:src="@drawable/ic_bolt"
-                                app:tint="#F59E0B" />
+                                app:tint="@color/brand_red" />
 
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginStart="8dp"
                                 android:text="Replacement processed within 24-48 hours after confirmation"
-                                android:textColor="#F59E0B"
+                                android:textColor="@color/brand_red"
                                 android:textSize="12sp"
                                 android:textStyle="bold" />
                         </LinearLayout>
@@ -138,7 +155,7 @@
                         <LinearLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="20dp"
+                            android:layout_marginTop="18dp"
                             android:orientation="vertical">
 
                             <!-- Step 1: Replacement Requested -->
@@ -148,21 +165,21 @@
 
                                 <ImageView
                                     android:id="@+id/dot_requested"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
                                     android:backgroundTint="@color/savings_green"
-                                    android:padding="4dp"
+                                    android:padding="5dp"
                                     android:src="@drawable/ic_check"
                                     app:tint="@color/white" />
 
                                 <View
                                     android:id="@+id/line_requested"
-                                    android:layout_width="2dp"
+                                    android:layout_width="2.5dp"
                                     android:layout_height="40dp"
                                     android:layout_below="@id/dot_requested"
-                                    android:layout_marginStart="9dp"
-                                    android:background="#E0E0E0" />
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -176,7 +193,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Replacement Requested"
-                                        android:textColor="@color/black"
+                                        android:textColor="@color/text_primary"
+                                        android:textSize="14sp"
                                         android:textStyle="bold" />
 
                                     <TextView
@@ -197,19 +215,19 @@
 
                                 <ImageView
                                     android:id="@+id/dot_approved"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
-                                    android:backgroundTint="#E0E0E0"
-                                    android:padding="4dp" />
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
 
                                 <View
                                     android:id="@+id/line_approved"
-                                    android:layout_width="2dp"
+                                    android:layout_width="2.5dp"
                                     android:layout_height="40dp"
                                     android:layout_below="@id/dot_approved"
-                                    android:layout_marginStart="9dp"
-                                    android:background="#E0E0E0" />
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -223,7 +241,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Replacement Approved"
-                                        android:textColor="@color/text_subtitle" />
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
 
                                     <TextView
                                         android:id="@+id/tv_sub_approved"
@@ -231,7 +250,7 @@
                                         android:layout_height="wrap_content"
                                         android:text="Request approved by seller"
                                         android:textColor="@color/text_subtitle"
-                                        android:textSize="11sp" />
+                                        android:textSize="11.5sp" />
                                 </LinearLayout>
                             </RelativeLayout>
 
@@ -243,19 +262,19 @@
 
                                 <ImageView
                                     android:id="@+id/dot_scheduled"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
-                                    android:backgroundTint="#E0E0E0"
-                                    android:padding="4dp" />
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
 
                                 <View
                                     android:id="@+id/line_scheduled"
-                                    android:layout_width="2dp"
+                                    android:layout_width="2.5dp"
                                     android:layout_height="40dp"
                                     android:layout_below="@id/dot_scheduled"
-                                    android:layout_marginStart="9dp"
-                                    android:background="#E0E0E0" />
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -269,7 +288,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Pickup Scheduled"
-                                        android:textColor="@color/text_subtitle" />
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
 
                                     <TextView
                                         android:id="@+id/tv_sub_scheduled"
@@ -277,7 +297,7 @@
                                         android:layout_height="wrap_content"
                                         android:text="Courier assigned for pickup"
                                         android:textColor="@color/text_subtitle"
-                                        android:textSize="11sp" />
+                                        android:textSize="11.5sp" />
                                 </LinearLayout>
                             </RelativeLayout>
 
@@ -289,19 +309,19 @@
 
                                 <ImageView
                                     android:id="@+id/dot_picked_up"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
-                                    android:backgroundTint="#E0E0E0"
-                                    android:padding="4dp" />
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
 
                                 <View
                                     android:id="@+id/line_picked_up"
-                                    android:layout_width="2dp"
+                                    android:layout_width="2.5dp"
                                     android:layout_height="40dp"
                                     android:layout_below="@id/dot_picked_up"
-                                    android:layout_marginStart="9dp"
-                                    android:background="#E0E0E0" />
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -315,7 +335,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Item Picked Up"
-                                        android:textColor="@color/text_subtitle" />
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
 
                                     <TextView
                                         android:id="@+id/tv_sub_picked_up"
@@ -323,7 +344,7 @@
                                         android:layout_height="wrap_content"
                                         android:text="Product picked up from address"
                                         android:textColor="@color/text_subtitle"
-                                        android:textSize="11sp" />
+                                        android:textSize="11.5sp" />
                                 </LinearLayout>
                             </RelativeLayout>
 
@@ -335,19 +356,19 @@
 
                                 <ImageView
                                     android:id="@+id/dot_out_delivery"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
-                                    android:backgroundTint="#E0E0E0"
-                                    android:padding="4dp" />
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
 
                                 <View
                                     android:id="@+id/line_out_delivery"
-                                    android:layout_width="2dp"
+                                    android:layout_width="2.5dp"
                                     android:layout_height="40dp"
                                     android:layout_below="@id/dot_out_delivery"
-                                    android:layout_marginStart="9dp"
-                                    android:background="#E0E0E0" />
+                                    android:layout_marginStart="9.75dp"
+                                    android:background="#E5E7EB" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -361,7 +382,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Out for Delivery"
-                                        android:textColor="@color/text_subtitle" />
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
 
                                     <TextView
                                         android:id="@+id/tv_sub_out_delivery"
@@ -369,7 +391,7 @@
                                         android:layout_height="wrap_content"
                                         android:text="Replacement product is out for delivery"
                                         android:textColor="@color/text_subtitle"
-                                        android:textSize="11sp" />
+                                        android:textSize="11.5sp" />
                                 </LinearLayout>
                             </RelativeLayout>
 
@@ -381,11 +403,11 @@
 
                                 <ImageView
                                     android:id="@+id/dot_delivered"
-                                    android:layout_width="20dp"
-                                    android:layout_height="20dp"
+                                    android:layout_width="22dp"
+                                    android:layout_height="22dp"
                                     android:background="@drawable/bg_circle_pastel"
-                                    android:backgroundTint="#E0E0E0"
-                                    android:padding="4dp" />
+                                    android:backgroundTint="#E5E7EB"
+                                    android:padding="5dp" />
 
                                 <LinearLayout
                                     android:layout_width="wrap_content"
@@ -399,7 +421,8 @@
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
                                         android:text="Replacement Delivered"
-                                        android:textColor="@color/text_subtitle" />
+                                        android:textColor="@color/text_subtitle"
+                                        android:textSize="14sp" />
 
                                     <TextView
                                         android:id="@+id/tv_sub_delivered"
@@ -407,7 +430,7 @@
                                         android:layout_height="wrap_content"
                                         android:text="Replacement product delivered successfully"
                                         android:textColor="@color/text_subtitle"
-                                        android:textSize="11sp" />
+                                        android:textSize="11.5sp" />
                                 </LinearLayout>
                             </RelativeLayout>
                         </LinearLayout>
@@ -419,13 +442,13 @@
                     android:id="@+id/cardReason"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="1dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#EEF0F2">
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -437,8 +460,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Replacement Reason"
-                            android:textColor="@color/black"
-                            android:textSize="15sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -446,9 +469,12 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="8dp"
+                            android:background="@drawable/bg_order_id_pill"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="6dp"
                             android:text="Defective / Damaged product"
-                            android:textColor="@color/black"
-                            android:textSize="14sp"
+                            android:textColor="@color/brand_red"
+                            android:textSize="13sp"
                             android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -458,30 +484,30 @@
                     android:id="@+id/cardProduct"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="12dp"
                     android:clickable="true"
                     android:focusable="true"
                     android:foreground="?attr/selectableItemBackground"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="1dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#EEF0F2">
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
-                        android:padding="16dp">
+                        android:padding="14dp">
 
                         <com.google.android.material.imageview.ShapeableImageView
                             android:id="@+id/ivProduct"
                             android:layout_width="70dp"
                             android:layout_height="70dp"
-                            android:background="#F8F9FA"
-                            android:padding="8dp"
+                            android:background="#F5F6F8"
+                            android:padding="6dp"
                             android:scaleType="centerInside"
                             android:src="@drawable/ic_headphones"
                             app:shapeAppearanceOverlay="@style/RoundedImageView" />
@@ -489,7 +515,7 @@
                         <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="16dp"
+                            android:layout_marginStart="14dp"
                             android:layout_weight="1"
                             android:orientation="vertical">
 
@@ -500,8 +526,8 @@
                                 android:ellipsize="end"
                                 android:maxLines="2"
                                 android:text="Product Name"
-                                android:textColor="@color/black"
-                                android:textSize="15sp"
+                                android:textColor="@color/text_primary"
+                                android:textSize="14.5sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -510,8 +536,9 @@
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="4dp"
                                 android:text="₹1,299 | Qty: 1"
-                                android:textColor="@color/text_subtitle"
-                                android:textSize="13sp" />
+                                android:textColor="@color/brand_red"
+                                android:textSize="13sp"
+                                android:textStyle="bold" />
                         </LinearLayout>
 
                         <ImageView
@@ -519,7 +546,7 @@
                             android:layout_height="20dp"
                             android:layout_marginStart="8dp"
                             android:src="@drawable/ic_chevron_right"
-                            app:tint="@color/text_subtitle" />
+                            app:tint="#9CA3AF" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 
@@ -527,13 +554,13 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginHorizontal="16dp"
                     android:layout_marginBottom="12dp"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="1dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#EEF0F2">
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -545,17 +572,23 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Pickup &amp; Delivery Details"
-                            android:textColor="@color/black"
-                            android:textSize="15sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
                             android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginVertical="10dp"
+                            android:background="#F0F2F5" />
 
                         <TextView
                             android:id="@+id/tvCustomerName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="12dp"
                             android:text="User Name"
-                            android:textColor="@color/black"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14.5sp"
                             android:textStyle="bold" />
 
                         <TextView
@@ -564,8 +597,9 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:text="Phone: +91 9876543210"
-                            android:textColor="@color/accent_blue"
+                            android:textColor="@color/brand_red"
                             android:textSize="13sp"
+                            android:textStyle="bold"
                             android:visibility="gone" />
 
                         <TextView
@@ -573,6 +607,7 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="2dp"
                             android:text="Address line 1\nCity, State - Pincode"
                             android:textColor="@color/text_subtitle"
                             android:textSize="13sp" />
@@ -583,12 +618,12 @@
                 <com.google.android.material.card.MaterialCardView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="12dp"
+                    android:layout_marginHorizontal="16dp"
                     app:cardBackgroundColor="@color/white"
-                    app:cardCornerRadius="12dp"
+                    app:cardCornerRadius="18dp"
                     app:cardElevation="1dp"
-                    app:strokeWidth="1dp"
-                    app:strokeColor="#EEF0F2">
+                    app:strokeColor="#ECEEF2"
+                    app:strokeWidth="1dp">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -600,8 +635,8 @@
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Order Summary"
-                            android:textColor="@color/black"
-                            android:textSize="15sp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
                             android:textStyle="bold" />
 
                         <RelativeLayout
@@ -621,7 +656,7 @@
                                 android:layout_height="wrap_content"
                                 android:layout_alignParentEnd="true"
                                 android:text="Cash on Delivery"
-                                android:textColor="@color/black"
+                                android:textColor="@color/text_primary"
                                 android:textStyle="bold" />
                         </RelativeLayout>
 
@@ -629,7 +664,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="1dp"
                             android:layout_marginVertical="12dp"
-                            android:background="#F0F0F0" />
+                            android:background="#F0F2F5" />
 
                         <RelativeLayout
                             android:layout_width="match_parent"
@@ -639,7 +674,8 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:text="Total Amount"
-                                android:textColor="@color/black"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
                                 android:textStyle="bold" />
 
                             <TextView
@@ -649,6 +685,7 @@
                                 android:layout_alignParentEnd="true"
                                 android:text="₹1,299"
                                 android:textColor="@color/savings_green"
+                                android:textSize="16sp"
                                 android:textStyle="bold" />
                         </RelativeLayout>
                     </LinearLayout>
@@ -665,6 +702,7 @@
                     android:text="Cancel Replacement Request"
                     android:textAllCaps="false"
                     android:textColor="@color/status_cancelled"
+                    android:textStyle="bold"
                     android:visibility="gone"
                     app:icon="@drawable/ic_logout"
                     app:iconTint="@color/status_cancelled" />
@@ -673,4 +711,4 @@
         </androidx.core.widget.NestedScrollView>
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

@@ -1,0 +1,586 @@
+package com.amstudio.upmart.utils;
+
+import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.content.pm.PackageManager;
+import android.location.Address;
+import android.location.Geocoder;
+import android.location.Location;
+import android.location.LocationManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+
+import androidx.annotation.NonNull;
+import androidx.core.app.ActivityCompat;
+
+import com.amstudio.upmart.R;
+import com.amstudio.upmart.api.SessionManager;
+import com.amstudio.upmart.api.SupabaseClient;
+import com.google.android.gms.location.FusedLocationProviderClient;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.CancellationTokenSource;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.text.SimpleDateFormat;
+import java.util.ArrayList;
+import java.util.Date;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.TimeZone;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+import retrofit2.Call;
+
+public class LocationAddressHelper {
+
+    public static class DetectedAddress {
+        public String pincode = "";
+        public String state = "";
+        public String city = "";
+        public String roadArea = "";
+        public String houseBuilding = "";
+        public double latitude;
+        public double longitude;
+    }
+
+    public interface Callback {
+        void onSuccess(DetectedAddress address);
+        void onError(String reason);
+    }
+
+    public interface CoordsCallback {
+        void onResult(double lat, double lng);
+        void onNotFound();
+    }
+
+    private static final ExecutorService EXECUTOR = Executors.newCachedThreadPool();
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
+    private static final OkHttpClient HTTP_CLIENT = new OkHttpClient.Builder()
+            .connectTimeout(6, TimeUnit.SECONDS)
+            .readTimeout(6, TimeUnit.SECONDS)
+            .build();
+
+    public static boolean hasLocationPermission(@NonNull Context context) {
+        return ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                || ActivityCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static boolean isLocationEnabled(@NonNull Context context) {
+        LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return false;
+        try {
+            return lm.isProviderEnabled(LocationManager.GPS_PROVIDER)
+                    || lm.isProviderEnabled(LocationManager.NETWORK_PROVIDER);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    public static void fetchCurrentAddress(@NonNull Context context, boolean preferFresh, @NonNull Callback callback) {
+        Context appContext = context.getApplicationContext();
+        if (!hasLocationPermission(appContext)) {
+            MAIN_HANDLER.post(() -> callback.onError("Location permission not granted"));
+            return;
+        }
+        if (!isLocationEnabled(appContext)) {
+            MAIN_HANDLER.post(() -> callback.onError("GPS is turned off"));
+            return;
+        }
+
+        FusedLocationProviderClient fusedClient = LocationServices.getFusedLocationProviderClient(appContext);
+
+        if (preferFresh) {
+            requestCurrentWithFallback(appContext, fusedClient, callback);
+        } else {
+            fusedClient.getLastLocation().addOnCompleteListener(task -> {
+                if (task.isSuccessful() && task.getResult() != null) {
+                    Location loc = task.getResult();
+                    long ageMs = System.currentTimeMillis() - loc.getTime();
+                    if (ageMs >= 0 && ageMs < 2 * 60 * 1000) {
+                        reverseGeocode(appContext, loc.getLatitude(), loc.getLongitude(), callback);
+                        return;
+                    }
+                }
+                requestCurrentWithFallback(appContext, fusedClient, callback);
+            });
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private static void requestCurrentWithFallback(@NonNull Context appContext,
+                                                   @NonNull FusedLocationProviderClient fusedClient,
+                                                   @NonNull Callback callback) {
+        CancellationTokenSource cts = new CancellationTokenSource();
+        final boolean[] completed = {false};
+
+        Runnable timeoutRunnable = () -> {
+            if (completed[0]) return;
+            cts.cancel();
+            Location fastLoc = getSystemLastKnownLocation(appContext);
+            if (fastLoc != null) {
+                completed[0] = true;
+                reverseGeocode(appContext, fastLoc.getLatitude(), fastLoc.getLongitude(), callback);
+            } else {
+                completed[0] = true;
+                callback.onError("Unable to detect current GPS location. Please try again.");
+            }
+        };
+        MAIN_HANDLER.postDelayed(timeoutRunnable, 6000);
+
+        try {
+            fusedClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, cts.getToken())
+                    .addOnCompleteListener(task -> {
+                        if (completed[0]) return;
+                        MAIN_HANDLER.removeCallbacks(timeoutRunnable);
+                        if (task.isSuccessful() && task.getResult() != null) {
+                            completed[0] = true;
+                            Location loc = task.getResult();
+                            reverseGeocode(appContext, loc.getLatitude(), loc.getLongitude(), callback);
+                        } else {
+                            fusedClient.getLastLocation().addOnCompleteListener(lastTask -> {
+                                if (completed[0]) return;
+                                completed[0] = true;
+                                Location loc = (lastTask.isSuccessful() && lastTask.getResult() != null)
+                                        ? lastTask.getResult()
+                                        : getSystemLastKnownLocation(appContext);
+                                if (loc != null) {
+                                    reverseGeocode(appContext, loc.getLatitude(), loc.getLongitude(), callback);
+                                } else {
+                                    callback.onError("Could not get GPS fix. Make sure location is turned on.");
+                                }
+                            });
+                        }
+                    });
+        } catch (Exception e) {
+            MAIN_HANDLER.removeCallbacks(timeoutRunnable);
+            if (!completed[0]) {
+                completed[0] = true;
+                Location fallback = getSystemLastKnownLocation(appContext);
+                if (fallback != null) {
+                    reverseGeocode(appContext, fallback.getLatitude(), fallback.getLongitude(), callback);
+                } else {
+                    callback.onError("Location service unavailable.");
+                }
+            }
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    private static Location getSystemLastKnownLocation(@NonNull Context context) {
+        LocationManager lm = (LocationManager) context.getSystemService(Context.LOCATION_SERVICE);
+        if (lm == null) return null;
+        Location best = null;
+        try {
+            List<String> providers = lm.getProviders(true);
+            for (String provider : providers) {
+                Location l = lm.getLastKnownLocation(provider);
+                if (l == null) continue;
+                if (best == null || l.getTime() > best.getTime()) {
+                    best = l;
+                }
+            }
+        } catch (SecurityException ignored) {}
+        return best;
+    }
+
+    private static void reverseGeocode(@NonNull Context appContext, double lat, double lng, @NonNull Callback callback) {
+        if (Geocoder.isPresent()) {
+            Geocoder geocoder = new Geocoder(appContext, Locale.getDefault());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    geocoder.getFromLocation(lat, lng, 1, new Geocoder.GeocodeListener() {
+                        @Override
+                        public void onGeocode(@NonNull List<Address> addresses) {
+                            if (!addresses.isEmpty()) {
+                                DetectedAddress parsed = parseAndroidAddress(appContext, addresses.get(0), lat, lng);
+                                MAIN_HANDLER.post(() -> callback.onSuccess(parsed));
+                            } else {
+                                fallbackNominatim(appContext, lat, lng, callback);
+                            }
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            fallbackNominatim(appContext, lat, lng, callback);
+                        }
+                    });
+                    return;
+                } catch (Exception ignored) {}
+            } else {
+                EXECUTOR.execute(() -> {
+                    try {
+                        @SuppressWarnings("deprecation")
+                        List<Address> addresses = geocoder.getFromLocation(lat, lng, 1);
+                        if (addresses != null && !addresses.isEmpty()) {
+                            DetectedAddress parsed = parseAndroidAddress(appContext, addresses.get(0), lat, lng);
+                            MAIN_HANDLER.post(() -> callback.onSuccess(parsed));
+                            return;
+                        }
+                    } catch (Exception ignored) {}
+                    fallbackNominatim(appContext, lat, lng, callback);
+                });
+                return;
+            }
+        }
+        fallbackNominatim(appContext, lat, lng, callback);
+    }
+
+    private static DetectedAddress parseAndroidAddress(@NonNull Context context, @NonNull Address addr, double lat, double lng) {
+        DetectedAddress out = new DetectedAddress();
+        out.latitude = lat;
+        out.longitude = lng;
+        out.pincode = safeTrim(addr.getPostalCode());
+        out.state = matchIndianState(context, safeTrim(addr.getAdminArea()));
+
+        String city = safeTrim(addr.getLocality());
+        if (city.isEmpty()) city = safeTrim(addr.getSubAdminArea());
+        if (city.isEmpty()) city = safeTrim(addr.getSubLocality());
+        out.city = city;
+
+        String feature = safeTrim(addr.getFeatureName());
+        String subThoroughfare = safeTrim(addr.getSubThoroughfare());
+        String thoroughfare = safeTrim(addr.getThoroughfare());
+        String subLocality = safeTrim(addr.getSubLocality());
+
+        if (!subThoroughfare.isEmpty() && !subThoroughfare.equalsIgnoreCase(out.pincode)) {
+            out.houseBuilding = subThoroughfare;
+        } else if (!feature.isEmpty() && !isPlusCode(feature) && !feature.equalsIgnoreCase(city)
+                && !feature.equalsIgnoreCase(out.pincode) && !feature.equalsIgnoreCase(thoroughfare)) {
+            out.houseBuilding = feature;
+        }
+
+        Set<String> roadParts = new LinkedHashSet<>();
+        if (!thoroughfare.isEmpty() && !isPlusCode(thoroughfare)) roadParts.add(thoroughfare);
+        if (!subLocality.isEmpty() && !subLocality.equalsIgnoreCase(city) && !isPlusCode(subLocality)) {
+            roadParts.add(subLocality);
+        }
+
+        if (roadParts.isEmpty() && addr.getMaxAddressLineIndex() >= 0) {
+            String line = safeTrim(addr.getAddressLine(0));
+            if (!line.isEmpty()) {
+                String[] tokens = line.split(",");
+                List<String> kept = new ArrayList<>();
+                for (String token : tokens) {
+                    String t = token.trim();
+                    if (t.isEmpty() || isPlusCode(t) || t.equalsIgnoreCase(city)
+                            || t.equalsIgnoreCase(out.state) || t.equalsIgnoreCase(out.pincode)
+                            || "India".equalsIgnoreCase(t)) {
+                        continue;
+                    }
+                    kept.add(t);
+                    if (kept.size() >= 2) break;
+                }
+                roadParts.addAll(kept);
+            }
+        }
+        out.roadArea = String.join(", ", roadParts);
+        return out;
+    }
+
+    private static void fallbackNominatim(@NonNull Context appContext, double lat, double lng, @NonNull Callback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat="
+                        + lat + "&lon=" + lng + "&addressdetails=1";
+                Request request = new Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "UPmartAndroidApp/1.0")
+                        .build();
+                try (Response response = HTTP_CLIENT.newCall(request).execute()) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        JSONObject root = new JSONObject(response.body().string());
+                        JSONObject addr = root.optJSONObject("address");
+                        if (addr != null) {
+                            DetectedAddress out = new DetectedAddress();
+                            out.latitude = lat;
+                            out.longitude = lng;
+                            out.pincode = safeTrim(addr.optString("postcode"));
+                            out.state = matchIndianState(appContext, safeTrim(addr.optString("state")));
+
+                            String city = safeTrim(addr.optString("city"));
+                            if (city.isEmpty()) city = safeTrim(addr.optString("town"));
+                            if (city.isEmpty()) city = safeTrim(addr.optString("village"));
+                            if (city.isEmpty()) city = safeTrim(addr.optString("state_district"));
+                            if (city.isEmpty()) city = safeTrim(addr.optString("county"));
+                            out.city = city;
+
+                            String house = safeTrim(addr.optString("house_number"));
+                            String building = safeTrim(addr.optString("building"));
+                            out.houseBuilding = !house.isEmpty() ? house : building;
+
+                            Set<String> roadParts = new LinkedHashSet<>();
+                            addIfValid(roadParts, addr.optString("road"), city);
+                            addIfValid(roadParts, addr.optString("neighbourhood"), city);
+                            addIfValid(roadParts, addr.optString("suburb"), city);
+                            addIfValid(roadParts, addr.optString("residential"), city);
+                            out.roadArea = String.join(", ", roadParts);
+
+                            MAIN_HANDLER.post(() -> callback.onSuccess(out));
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+            MAIN_HANDLER.post(() -> callback.onError("Could not resolve address from location"));
+        });
+    }
+
+    private static void addIfValid(Set<String> set, String value, String city) {
+        String s = safeTrim(value);
+        if (!s.isEmpty() && !s.equalsIgnoreCase(city) && !isPlusCode(s)) {
+            set.add(s);
+        }
+    }
+
+    private static boolean isPlusCode(String s) {
+        return s.contains("+") && s.length() <= 14;
+    }
+
+    private static String matchIndianState(@NonNull Context context, @NonNull String rawState) {
+        if (rawState.isEmpty()) return "";
+        String[] states = context.getResources().getStringArray(R.array.india_states);
+        String normalized = rawState.trim().toLowerCase();
+        if (normalized.contains("delhi")) return "Delhi";
+        for (String st : states) {
+            if (st.equalsIgnoreCase(rawState.trim())) return st;
+        }
+        for (String st : states) {
+            String lower = st.toLowerCase();
+            if (normalized.contains(lower) || lower.contains(normalized)) {
+                return st;
+            }
+        }
+        return rawState;
+    }
+
+    private static String safeTrim(String s) {
+        if (s == null) return "";
+        String trimmed = s.trim();
+        return "null".equalsIgnoreCase(trimmed) ? "" : trimmed;
+    }
+
+    public static double distanceKm(double lat1, double lng1, double lat2, double lng2) {
+        float[] results = new float[1];
+        Location.distanceBetween(lat1, lng1, lat2, lng2, results);
+        return results[0] / 1000.0;
+    }
+
+    public static void geocodeAddress(@NonNull Context context, @NonNull String query, @NonNull CoordsCallback callback) {
+        String cleanQuery = safeTrim(query);
+        if (cleanQuery.isEmpty()) {
+            MAIN_HANDLER.post(callback::onNotFound);
+            return;
+        }
+        Context appContext = context.getApplicationContext();
+        if (Geocoder.isPresent()) {
+            Geocoder geocoder = new Geocoder(appContext, Locale.getDefault());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                try {
+                    geocoder.getFromLocationName(cleanQuery, 1, new Geocoder.GeocodeListener() {
+                        @Override
+                        public void onGeocode(@NonNull List<Address> addresses) {
+                            if (!addresses.isEmpty()) {
+                                Address addr = addresses.get(0);
+                                MAIN_HANDLER.post(() -> callback.onResult(addr.getLatitude(), addr.getLongitude()));
+                            } else {
+                                fallbackNominatimSearch(cleanQuery, callback);
+                            }
+                        }
+
+                        @Override
+                        public void onError(String errorMessage) {
+                            fallbackNominatimSearch(cleanQuery, callback);
+                        }
+                    });
+                    return;
+                } catch (Exception ignored) {}
+            } else {
+                EXECUTOR.execute(() -> {
+                    try {
+                        @SuppressWarnings("deprecation")
+                        List<Address> addresses = geocoder.getFromLocationName(cleanQuery, 1);
+                        if (addresses != null && !addresses.isEmpty()) {
+                            Address addr = addresses.get(0);
+                            MAIN_HANDLER.post(() -> callback.onResult(addr.getLatitude(), addr.getLongitude()));
+                            return;
+                        }
+                    } catch (Exception ignored) {}
+                    fallbackNominatimSearch(cleanQuery, callback);
+                });
+                return;
+            }
+        }
+        fallbackNominatimSearch(cleanQuery, callback);
+    }
+
+    private static void fallbackNominatimSearch(@NonNull String query, @NonNull CoordsCallback callback) {
+        EXECUTOR.execute(() -> {
+            try {
+                String encoded = URLEncoder.encode(query, StandardCharsets.UTF_8.name());
+                String url = "https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=in&q=" + encoded;
+                Request request = new Request.Builder()
+                        .url(url)
+                        .header("User-Agent", "UPmartAndroidApp/1.0")
+                        .build();
+                try (Response response = HTTP_CLIENT.newCall(request).execute()) {
+                    if (response.isSuccessful() && response.body() != null) {
+                        JSONArray arr = new JSONArray(response.body().string());
+                        if (arr.length() > 0) {
+                            JSONObject first = arr.getJSONObject(0);
+                            double lat = Double.parseDouble(first.getString("lat"));
+                            double lng = Double.parseDouble(first.getString("lon"));
+                            MAIN_HANDLER.post(() -> callback.onResult(lat, lng));
+                            return;
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+            MAIN_HANDLER.post(callback::onNotFound);
+        });
+    }
+
+    private static final String USER_LIVE_LOCATION_UID = "__USER_LOCATION__";
+    private static long lastLocationSyncMs = 0L;
+    private static String lastSyncedUserId = "";
+    private static double lastSyncedLat = 0.0;
+    private static double lastSyncedLng = 0.0;
+
+    public static void syncUserCurrentLocationToAdmin(@NonNull Context context, @NonNull DetectedAddress detected) {
+        if (detected.latitude == 0.0 && detected.longitude == 0.0) return;
+
+        Context appContext = context.getApplicationContext();
+        SessionManager sessionManager = new SessionManager(appContext);
+        String userId = safeTrim(sessionManager.getUserId());
+        if (userId.isEmpty()) return;
+
+        long now = System.currentTimeMillis();
+        if (userId.equals(lastSyncedUserId)
+                && (now - lastLocationSyncMs) < 30_000L
+                && distanceKm(lastSyncedLat, lastSyncedLng, detected.latitude, detected.longitude) < 0.1) {
+            return;
+        }
+        lastLocationSyncMs = now;
+        lastSyncedUserId = userId;
+        lastSyncedLat = detected.latitude;
+        lastSyncedLng = detected.longitude;
+
+        String title;
+        if (!detected.city.isEmpty() && !detected.pincode.isEmpty()) {
+            title = detected.city + ", " + detected.pincode;
+        } else if (!detected.city.isEmpty()) {
+            title = detected.city;
+        } else if (!detected.pincode.isEmpty()) {
+            title = detected.pincode;
+        } else {
+            title = "Live GPS";
+        }
+
+        String messageJson;
+        try {
+            JSONObject meta = new JSONObject();
+            meta.put("latitude", detected.latitude);
+            meta.put("longitude", detected.longitude);
+            meta.put("city", safeTrim(detected.city));
+            meta.put("pincode", safeTrim(detected.pincode));
+            meta.put("state", safeTrim(detected.state));
+            meta.put("road_area", safeTrim(detected.roadArea));
+            meta.put("user_name", safeTrim(sessionManager.getUserName()));
+            meta.put("user_phone", safeTrim(sessionManager.getUserPhone()));
+            meta.put("updated_at", now);
+            messageJson = meta.toString();
+        } catch (Exception e) {
+            return;
+        }
+
+        String token = safeTrim(sessionManager.getToken());
+        String authHeader = "Bearer " + (!token.isEmpty() ? token : SupabaseClient.SUPABASE_ANON_KEY);
+
+        SimpleDateFormat isoFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        isoFormat.setTimeZone(TimeZone.getTimeZone("UTC"));
+        String isoNow = isoFormat.format(new Date(now));
+
+        Map<String, String> filters = new HashMap<>();
+        filters.put("user_id", "eq." + USER_LIVE_LOCATION_UID);
+        filters.put("order_id", "eq." + userId);
+        filters.put("select", "id");
+        filters.put("limit", "1");
+
+        SupabaseClient.getApiService().fetchDataWithFilters(
+                "notifications",
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                filters
+        ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull retrofit2.Response<List<Map<String, Object>>> response) {
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    Map<String, String> patchFilters = new HashMap<>();
+                    patchFilters.put("user_id", "eq." + USER_LIVE_LOCATION_UID);
+                    patchFilters.put("order_id", "eq." + userId);
+
+                    Map<String, Object> patchBody = new HashMap<>();
+                    patchBody.put("title", title);
+                    patchBody.put("message", messageJson);
+                    patchBody.put("is_read", true);
+                    patchBody.put("created_at", isoNow);
+
+                    SupabaseClient.getApiService().updateDataByColumn(
+                            "notifications",
+                            SupabaseClient.SUPABASE_ANON_KEY,
+                            authHeader,
+                            patchFilters,
+                            patchBody
+                    ).enqueue(new retrofit2.Callback<ResponseBody>() {
+                        @Override
+                        public void onResponse(@NonNull Call<ResponseBody> c, @NonNull retrofit2.Response<ResponseBody> r) {}
+                        @Override
+                        public void onFailure(@NonNull Call<ResponseBody> c, @NonNull Throwable t) {}
+                    });
+                } else {
+                    Map<String, Object> insertBody = new HashMap<>();
+                    insertBody.put("user_id", USER_LIVE_LOCATION_UID);
+                    insertBody.put("order_id", userId);
+                    insertBody.put("title", title);
+                    insertBody.put("message", messageJson);
+                    insertBody.put("is_read", true);
+                    insertBody.put("created_at", isoNow);
+
+                    SupabaseClient.getApiService().addData(
+                            "notifications",
+                            SupabaseClient.SUPABASE_ANON_KEY,
+                            authHeader,
+                            "return=minimal",
+                            insertBody
+                    ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+                        @Override
+                        public void onResponse(@NonNull Call<List<Map<String, Object>>> c, @NonNull retrofit2.Response<List<Map<String, Object>>> r) {}
+                        @Override
+                        public void onFailure(@NonNull Call<List<Map<String, Object>>> c, @NonNull Throwable t) {}
+                    });
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {}
+        });
+    }
+}

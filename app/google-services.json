@@ -1,42 +1,41 @@
 {
   "project_info": {
-    "project_number": "611486037764",
-    "firebase_url": "https://light-basket-default-rtdb.firebaseio.com",
-    "project_id": "light-basket",
-    "storage_bucket": "light-basket.firebasestorage.app"
+    "project_number": "747309016350",
+    "project_id": "upmart-9b6e3",
+    "storage_bucket": "upmart-9b6e3.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:611486037764:android:f6d0813474e8e785bb8251",
+        "mobilesdk_app_id": "1:747309016350:android:fbd1d19c41e32ecb85550f",
         "android_client_info": {
-          "package_name": "com.amstudio.lightbasket"
+          "package_name": "com.amstudio.upmart"
         }
       },
       "oauth_client": [
         {
-          "client_id": "611486037764-845f5369io6kmcura8dr1r09m4qks6ce.apps.googleusercontent.com",
+          "client_id": "747309016350-9adb4ab7jf2jsj6irhgn9njf6epsplvf.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.amstudio.lightbasket",
-            "certificate_hash": "bbd0b47d709884a1493d20fdff5834eedc6e93ea"
+            "package_name": "com.amstudio.upmart",
+            "certificate_hash": "e7ee287d642d904382be3cb501e8d35a2f856f80"
           }
         },
         {
-          "client_id": "611486037764-vb5ado4a5tkrpe339vvaehkre0nskn6v.apps.googleusercontent.com",
+          "client_id": "747309016350-gfdf5jscq3q5ipbc755aqiad81sfdoau.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyCys1wmnffZsXvQWjKT-A0VLfrO6wRwzvM"
+          "current_key": "AIzaSyBVofJsVNZQkwCzR7YP6_YLkeCqCvY_mqM"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "611486037764-vb5ado4a5tkrpe339vvaehkre0nskn6v.apps.googleusercontent.com",
+              "client_id": "747309016350-gfdf5jscq3q5ipbc755aqiad81sfdoau.apps.googleusercontent.com",
               "client_type": 3
             }
           ]

@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.amstudio.lightbasket"
+    namespace = "com.amstudio.upmart"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.amstudio.lightbasket"
+        applicationId = "com.amstudio.upmart"
         minSdk = 24
         targetSdk = 36
         versionCode = 7

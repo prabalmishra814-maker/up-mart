@@ -8,7 +8,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
+        android:layout_marginTop="20dp"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -16,40 +16,42 @@
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1"
-            android:background="@color/stroke_color" />
+            android:background="#ECEEF2" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="16dp"
+            android:layout_marginHorizontal="14dp"
             android:text="or continue with"
-            android:textColor="@color/text_hint"
-            android:textSize="14sp" />
+            android:textColor="@color/text_subtitle"
+            android:textSize="12.5sp"
+            android:textStyle="bold" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1"
-            android:background="@color/stroke_color" />
+            android:background="#ECEEF2" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_google"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginTop="24dp"
-        android:backgroundTint="@color/white"
+        android:layout_height="52dp"
+        android:layout_marginTop="16dp"
         android:text="Continue with Google"
         android:textAllCaps="false"
-        android:textColor="@color/black"
-        android:textSize="16sp"
+        android:textColor="@color/text_primary"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        app:backgroundTint="#FAFAFC"
         app:cornerRadius="16dp"
         app:icon="@drawable/ic_google"
         app:iconGravity="textStart"
-        app:iconPadding="12dp"
+        app:iconPadding="10dp"
         app:iconTint="@null"
-        app:strokeColor="@color/stroke_color"
-        app:strokeWidth="1dp" />
+        app:strokeColor="#E2E5EB"
+        app:strokeWidth="1.2dp" />
 
 </LinearLayout>

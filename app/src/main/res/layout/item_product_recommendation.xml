@@ -2,48 +2,54 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="140dp"
+    android:layout_width="148dp"
     android:layout_height="wrap_content"
-    android:layout_margin="8dp"
+    android:layout_margin="6dp"
     app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="16dp"
-    app:cardElevation="2dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="@color/divider_light">
+    app:cardElevation="1dp"
+    app:strokeColor="#ECEEF2"
+    app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/white"
-        android:padding="8dp">
+        android:layout_height="wrap_content"
+        android:padding="9dp">
 
-
-        <!-- Product Image -->
-        <ImageView
-            android:id="@+id/iv_product"
+        <!-- Product Image Container -->
+        <FrameLayout
+            android:id="@+id/img_container"
             android:layout_width="match_parent"
-            android:layout_height="100dp"
-            android:background="@color/product_image_bg"
-            android:padding="8dp"
-            android:scaleType="fitCenter"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:src="@drawable/ic_headphones" />
+            android:layout_height="104dp"
+            android:background="@drawable/bg_rounded_card"
+            android:backgroundTint="#F5F6F8"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <ImageView
+                android:id="@+id/iv_product"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                tools:src="@drawable/ic_headphones" />
+        </FrameLayout>
 
         <!-- Rating Badge -->
         <LinearLayout
             android:id="@+id/rating_container"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_margin="4dp"
+            android:layout_margin="6dp"
             android:background="@drawable/bg_light_green_pill"
-            android:backgroundTint="#F5F5F5"
+            android:backgroundTint="@color/white"
+            android:elevation="2dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="4dp"
-            android:paddingVertical="1dp"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
             android:visibility="gone"
-            app:layout_constraintBottom_toBottomOf="@id/iv_product"
-            app:layout_constraintStart_toStartOf="@id/iv_product"
+            app:layout_constraintBottom_toBottomOf="@id/img_container"
+            app:layout_constraintStart_toStartOf="@id/img_container"
             tools:visibility="visible">
 
             <TextView
@@ -51,16 +57,16 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="4.5"
-                android:textColor="@color/dark_navy"
-                android:textSize="9sp"
+                android:textColor="@color/text_primary"
+                android:textSize="10sp"
                 android:textStyle="bold" />
 
             <ImageView
-                android:layout_width="8dp"
-                android:layout_height="8dp"
+                android:layout_width="9dp"
+                android:layout_height="9dp"
                 android:layout_marginStart="2dp"
                 android:src="@android:drawable/btn_star_big_on"
-                app:tint="#FFD700" />
+                app:tint="#F59E0B" />
         </LinearLayout>
 
         <!-- Wishlist Icon -->
@@ -68,12 +74,15 @@
             android:id="@+id/iv_wishlist"
             android:layout_width="28dp"
             android:layout_height="28dp"
-            android:layout_margin="8dp"
-            android:padding="4dp"
+            android:layout_margin="5dp"
+            android:background="@drawable/bg_circle_pastel"
+            android:backgroundTint="@color/white"
+            android:elevation="2dp"
+            android:padding="6dp"
             android:src="@drawable/ic_heart_outline"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:tint="@color/dark_navy" />
+            app:layout_constraintEnd_toEndOf="@id/img_container"
+            app:layout_constraintTop_toTopOf="@id/img_container"
+            app:tint="@color/brand_red" />
 
         <!-- Product Name -->
         <TextView
@@ -83,18 +92,19 @@
             android:layout_marginTop="8dp"
             android:ellipsize="end"
             android:maxLines="2"
-            android:text="Product Name Title Goes Here"
-            android:textColor="@color/dark_navy"
-            android:textSize="12sp"
+            android:minLines="2"
+            android:text="Product Name"
+            android:textColor="@color/text_primary"
+            android:textSize="12.5sp"
             android:textStyle="bold"
-            app:layout_constraintTop_toBottomOf="@id/iv_product" />
+            app:layout_constraintTop_toBottomOf="@id/img_container" />
 
         <!-- Price Section -->
         <LinearLayout
             android:id="@+id/price_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="5dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
             app:layout_constraintTop_toBottomOf="@id/tv_product_name">
@@ -104,27 +114,31 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="₹1,499"
-                android:textColor="@color/dark_navy"
-                android:textSize="14sp"
+                android:textColor="@color/brand_red"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_mrp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="5dp"
                 android:text="₹2,499"
-                android:textColor="@color/secondary_gray"
-                android:textSize="10sp" />
+                android:textColor="@color/strikethrough_grey"
+                android:textSize="10.5sp" />
         </LinearLayout>
 
-        <!-- Discount and Stock -->
+        <!-- Discount -->
         <TextView
             android:id="@+id/tv_discount"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:background="@drawable/bg_light_green_pill"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="2dp"
             android:text="40% OFF"
-            android:textColor="@color/success_green"
+            android:textColor="@color/savings_green"
             android:textSize="10sp"
             android:textStyle="bold"
             app:layout_constraintStart_toStartOf="parent"

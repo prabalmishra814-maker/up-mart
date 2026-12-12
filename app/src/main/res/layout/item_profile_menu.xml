@@ -7,28 +7,31 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="56dp"
+        android:layout_height="60dp"
         android:background="?attr/selectableItemBackground"
-        android:paddingHorizontal="16dp">
+        android:paddingHorizontal="14dp">
 
         <ImageView
             android:id="@+id/ivMenuIcon"
-            android:layout_width="24dp"
-            android:layout_height="24dp"
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:background="@drawable/bg_circle_pastel"
+            android:backgroundTint="@color/brand_red_light"
             android:contentDescription="@null"
+            android:padding="9dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="@color/icon_color" />
+            app:tint="@color/brand_red" />
 
         <TextView
             android:id="@+id/tvMenuTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:fontFamily="sans-serif-medium"
+            android:layout_marginStart="14dp"
             android:textColor="@color/text_primary"
-            android:textSize="16sp"
+            android:textSize="14.5sp"
+            android:textStyle="bold"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/ivChevron"
             app:layout_constraintStart_toEndOf="@+id/ivMenuIcon"
@@ -36,14 +39,17 @@
 
         <ImageView
             android:id="@+id/ivChevron"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="26dp"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_circle_pastel"
+            android:backgroundTint="#F5F6F8"
             android:contentDescription="@null"
+            android:padding="5dp"
             android:src="@drawable/ic_chevron_right"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tint="@color/icon_color" />
+            app:tint="#9CA3AF" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
@@ -51,7 +57,8 @@
         android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:layout_marginStart="56dp"
-        android:background="@color/divider_color" />
+        android:layout_marginStart="66dp"
+        android:layout_marginEnd="14dp"
+        android:background="#F0F2F5" />
 
 </LinearLayout>

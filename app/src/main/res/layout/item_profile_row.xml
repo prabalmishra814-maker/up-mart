@@ -6,23 +6,26 @@
     android:background="?attr/selectableItemBackground"
     android:clickable="true"
     android:focusable="true"
-    android:padding="12dp">
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="14dp">
 
     <ImageView
         android:id="@+id/iv_row_icon"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
         android:background="@drawable/bg_circle_pastel"
-        android:padding="6dp"
+        android:backgroundTint="@color/brand_red_light"
+        android:padding="9dp"
         android:src="@drawable/ic_orders"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toTopOf="parent"
+        app:tint="@color/brand_red" />
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_marginEnd="8dp"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
@@ -36,13 +39,14 @@
             android:layout_height="wrap_content"
             android:text="Title"
             android:textColor="@color/text_primary"
-            android:textSize="14sp"
+            android:textSize="14.5sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tv_row_subtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
             android:text="Subtitle"
             android:textColor="@color/text_subtitle"
             android:textSize="12sp"
@@ -52,12 +56,15 @@
 
     <ImageView
         android:id="@+id/iv_row_chevron"
-        android:layout_width="16dp"
-        android:layout_height="16dp"
+        android:layout_width="26dp"
+        android:layout_height="26dp"
+        android:background="@drawable/bg_circle_pastel"
+        android:backgroundTint="#F5F6F8"
+        android:padding="5dp"
         android:src="@drawable/ic_chevron_right"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toTopOf="parent"
-        app:tint="@color/text_subtitle" />
+        app:tint="#9CA3AF" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

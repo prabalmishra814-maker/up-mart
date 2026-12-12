@@ -2,45 +2,49 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
-    android:layout_marginVertical="4dp"
+    android:layout_height="76dp"
+    android:layout_marginVertical="5dp"
     app:cardBackgroundColor="@color/white"
     app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="0dp">
+    app:cardElevation="1dp"
+    app:strokeColor="#ECEEF2"
+    app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:paddingHorizontal="12dp">
+        android:background="?attr/selectableItemBackground"
+        android:paddingHorizontal="14dp">
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/card_category_icon"
-            android:layout_width="52dp"
-            android:layout_height="52dp"
-            app:cardCornerRadius="26dp"
-            app:cardElevation="1dp"
-            app:strokeColor="#F3F4F6"
-            app:strokeWidth="1dp"
+            android:layout_width="50dp"
+            android:layout_height="50dp"
+            app:cardBackgroundColor="@color/brand_red_light"
+            app:cardCornerRadius="25dp"
+            app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:strokeColor="#FFE4E0"
+            app:strokeWidth="1dp">
 
             <ImageView
                 android:id="@+id/category_icon"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:contentDescription="@null"
+                android:padding="5dp"
                 android:scaleType="fitCenter"
-                android:padding="0dp"
-                android:src="@drawable/ic_men"
-                android:contentDescription="@null" />
+                android:src="@drawable/ic_men" />
         </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:id="@+id/text_container"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
+            android:layout_marginStart="14dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/chevron"
@@ -51,38 +55,34 @@
                 android:id="@+id/category_name"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Men"
-                android:textColor="#111827"
-                android:textSize="18sp"
+                android:text="Groceries"
+                android:textColor="@color/text_primary"
+                android:textSize="15.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/item_count"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="25,342 items"
-                android:textColor="#6B7280"
-                android:textSize="14sp" />
+                android:layout_marginTop="2dp"
+                android:text="120 items"
+                android:textColor="@color/text_subtitle"
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <ImageView
             android:id="@+id/chevron"
-            android:layout_width="20dp"
-            android:layout_height="20dp"
+            android:layout_width="28dp"
+            android:layout_height="28dp"
+            android:background="@drawable/bg_circle_pastel"
+            android:backgroundTint="#F5F6F8"
+            android:contentDescription="@null"
+            android:padding="6dp"
             android:src="@drawable/ic_chevron_right"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            android:contentDescription="@null"
-            app:tint="#D1D5DB" />
-
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:background="#F3F4F6"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="@+id/text_container" />
+            app:tint="@color/brand_red" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 

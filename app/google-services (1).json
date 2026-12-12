@@ -10,7 +10,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:611486037764:android:f6d0813474e8e785bb8251",
         "android_client_info": {
-          "package_name": "com.amstudio.lightbasket"
+          "package_name": "com.amstudio.upmart"
         }
       },
       "oauth_client": [
@@ -18,7 +18,7 @@
           "client_id": "611486037764-845f5369io6kmcura8dr1r09m4qks6ce.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.amstudio.lightbasket",
+            "package_name": "com.amstudio.upmart",
             "certificate_hash": "bbd0b47d709884a1493d20fdff5834eedc6e93ea"
           }
         },

@@ -70,4 +70,9 @@
     <color name="search_hint_color">#8E8E93</color>
     <color name="location_gray">#6B7280</color>
     <color name="telegram_blue">#0088cc</color>
+
+    <!-- Brand Red Theme (Home UI) -->
+    <color name="brand_red">#FF1F0A</color>
+    <color name="brand_red_dark">#E01805</color>
+    <color name="brand_red_light">#FFF0EE</color>
 </resources>
