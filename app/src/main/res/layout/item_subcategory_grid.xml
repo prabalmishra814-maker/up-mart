@@ -10,10 +10,10 @@
     android:paddingVertical="6dp">
 
     <com.google.android.material.card.MaterialCardView
-        android:layout_width="64dp"
-        android:layout_height="64dp"
+        android:layout_width="62dp"
+        android:layout_height="62dp"
         app:cardBackgroundColor="#F6F7F9"
-        app:cardCornerRadius="14dp"
+        app:cardCornerRadius="16dp"
         app:cardElevation="1dp"
         app:strokeColor="#EAECEF"
         app:strokeWidth="1dp">
@@ -23,7 +23,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:contentDescription="@null"
-            android:padding="4dp"
+            android:padding="6dp"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_category" />
     </com.google.android.material.card.MaterialCardView>
@@ -35,10 +35,11 @@
         android:layout_marginTop="6dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:lineSpacingExtra="1dp"
+        android:maxLines="2"
         android:text="Subcategory"
         android:textColor="@color/dark_navy"
-        android:textSize="11.5sp"
+        android:textSize="11sp"
         android:textStyle="bold" />
 
 </LinearLayout>

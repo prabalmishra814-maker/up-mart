@@ -12,7 +12,7 @@
     <!-- Selection Indicator: Vertical red bar on the left -->
     <View
         android:id="@+id/selection_indicator"
-        android:layout_width="3.5dp"
+        android:layout_width="4dp"
         android:layout_height="0dp"
         android:background="@color/brand_red"
         android:visibility="gone"
@@ -26,7 +26,7 @@
         android:gravity="center"
         android:orientation="vertical"
         android:paddingHorizontal="4dp"
-        android:paddingVertical="10dp"
+        android:paddingVertical="9dp"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@id/selection_indicator"
@@ -34,10 +34,10 @@
 
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/sidebar_icon_card"
-            android:layout_width="46dp"
-            android:layout_height="46dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
             app:cardBackgroundColor="@color/white"
-            app:cardCornerRadius="12dp"
+            app:cardCornerRadius="13dp"
             app:cardElevation="1dp"
             app:strokeColor="#EBECEF"
             app:strokeWidth="1dp">
@@ -47,7 +47,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:contentDescription="@null"
-                android:padding="5dp"
+                android:padding="6dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_category" />
         </com.google.android.material.card.MaterialCardView>
@@ -63,7 +63,7 @@
             android:maxLines="2"
             android:text="Category"
             android:textColor="@color/dark_navy"
-            android:textSize="11sp"
+            android:textSize="11.5sp"
             android:textStyle="normal" />
 
     </LinearLayout>

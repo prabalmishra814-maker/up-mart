@@ -264,7 +264,7 @@ public class ProfileFragment extends Fragment {
             // Hidden Space Entry (Profile Only)
             View rowHiddenChat = view.findViewById(R.id.row_hidden_chat);
             if (rowHiddenChat != null) {
-                setupRow(rowHiddenChat, "Hidden Space", "Secret end-to-end encrypted chat", R.drawable.ic_lock_chat, R.color.chat_accent_soft, R.color.chat_accent);
+                setupRow(rowHiddenChat, "Hidden Space", "Private chat", R.drawable.ic_lock_chat, R.color.chat_accent_soft, R.color.chat_accent);
                 rowHiddenChat.setOnClickListener(v -> onHiddenSpaceClicked());
             }
 
@@ -322,42 +322,7 @@ public class ProfileFragment extends Fragment {
             return;
         }
 
-        com.amstudio.upmart.chat.security.HiddenChatLockManager lockManager =
-                new com.amstudio.upmart.chat.security.HiddenChatLockManager(getContext());
-        if (android.text.TextUtils.isEmpty(lockManager.getCachedUsername(userId))) {
-            showHiddenChatWelcomeDialog();
-        } else {
-            openHiddenChatFlow();
-        }
-    }
-
-    private void showHiddenChatWelcomeDialog() {
-        if (!isAdded() || getContext() == null) return;
-
-        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_hidden_chat_welcome, null);
-        AlertDialog dialog = new AlertDialog.Builder(getContext())
-                .setView(dialogView)
-                .create();
-
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        }
-
-        MaterialButton btnCancel = dialogView.findViewById(R.id.btn_hidden_chat_cancel);
-        MaterialButton btnOk = dialogView.findViewById(R.id.btn_hidden_chat_ok);
-
-        if (btnCancel != null) {
-            btnCancel.setOnClickListener(v -> dialog.dismiss());
-        }
-
-        if (btnOk != null) {
-            btnOk.setOnClickListener(v -> {
-                dialog.dismiss();
-                openHiddenChatFlow();
-            });
-        }
-
-        dialog.show();
+        openHiddenChatFlow();
     }
 
     private void openHiddenChatFlow() {

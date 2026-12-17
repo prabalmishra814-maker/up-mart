@@ -10,8 +10,8 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
-import com.bumptech.glide.Glide;
 import com.amstudio.upmart.models.CategoryModel;
+import com.amstudio.upmart.utils.CategoryIconHelper;
 import com.google.android.material.card.MaterialCardView;
 import java.util.List;
 
@@ -74,25 +74,11 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
             holder.icon.setImageResource(isFoodAll ? R.drawable.ic_fastfood : R.drawable.ic_all_categories);
             holder.icon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_red));
         } else {
-            String imgUrl = category.getCategoryImage();
-            if (imgUrl != null && !imgUrl.isEmpty()) {
-                if (imgUrl.startsWith("res:")) {
-                    try {
-                        int resId = Integer.parseInt(imgUrl.substring(4));
-                        holder.icon.setImageResource(resId);
-                    } catch (Exception e) {
-                        holder.icon.setImageResource(R.drawable.ic_category);
-                    }
-                } else {
-                    Glide.with(holder.itemView.getContext())
-                            .load(imgUrl)
-                            .placeholder(R.drawable.ic_category)
-                            .error(R.drawable.ic_category)
-                            .into(holder.icon);
-                }
-            } else {
-                holder.icon.setImageResource(R.drawable.ic_category);
-            }
+            CategoryIconHelper.loadCategoryIcon(
+                    holder.icon,
+                    category.getCategoryImage(),
+                    category.getCategoryName()
+            );
         }
 
         boolean isSelected = (position == selectedPosition);

@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hidden Chat Dark Palette (Telegram-Inspired Night Theme) -->
+    <color name="chat_accent">#50A8EB</color>
+    <color name="chat_accent_dark">#3390EC</color>
+    <color name="chat_accent_soft">#1E2C3A</color>
+    <color name="chat_header_bg">#17212B</color>
+    <color name="chat_header_text">#F5F5F5</color>
+    <color name="chat_header_subtitle">#8B9BAA</color>
+    <color name="chat_bg">#17212B</color>
+    <color name="chat_conversation_bg">#0E1621</color>
+    <color name="chat_surface">#17212B</color>
+    <color name="chat_surface_elevated">#242F3D</color>
+    <color name="chat_text_primary">#F5F5F5</color>
+    <color name="chat_text_secondary">#7D8E9E</color>
+    <color name="chat_divider">#101921</color>
+    <color name="chat_bubble_outgoing">#2B5278</color>
+    <color name="chat_bubble_outgoing_text">#FFFFFF</color>
+    <color name="chat_bubble_outgoing_meta">#82A8CE</color>
+    <color name="chat_bubble_incoming">#182533</color>
+    <color name="chat_bubble_incoming_text">#FFFFFF</color>
+    <color name="chat_bubble_incoming_meta">#7D8E9E</color>
+    <color name="chat_tick_read">#64B5F6</color>
+    <color name="chat_tick_default">#82A8CE</color>
+    <color name="chat_online_green">#4DCA5C</color>
+    <color name="chat_badge_bg">#3E6189</color>
+    <color name="chat_danger">#EF5350</color>
+    <color name="chat_danger_soft">#3B161B</color>
+</resources>

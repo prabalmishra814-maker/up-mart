@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="70dp"
+    android:layout_width="68dp"
     android:layout_height="wrap_content"
     android:layout_marginEnd="6dp"
     android:gravity="center"
@@ -8,8 +8,8 @@
     android:paddingVertical="4dp">
 
     <View
-        android:layout_width="56dp"
-        android:layout_height="56dp"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
         android:background="@drawable/bg_rounded_shimmer" />
 
     <View

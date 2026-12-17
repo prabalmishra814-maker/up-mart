@@ -7,8 +7,8 @@ import android.widget.ImageView;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
-import com.bumptech.glide.Glide;
 import com.amstudio.upmart.models.SubCategoryModel;
+import com.amstudio.upmart.utils.CategoryIconHelper;
 import java.util.List;
 
 public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHolder> {
@@ -42,47 +42,12 @@ public class CategoryAdapter extends RecyclerView.Adapter<CategoryAdapter.ViewHo
     public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
         SubCategoryModel subCategory = subCategories.get(position);
         holder.name.setText(subCategory.getSubCategoryName());
-        
-        String imageUrl = subCategory.getSubCategoryImage();
-        
-        if (imageUrl != null && !imageUrl.isEmpty()) {
-            if (imageUrl.startsWith("res:")) {
-                try {
-                    int resId = Integer.parseInt(imageUrl.substring(4));
-                    holder.image.setImageResource(resId);
-                    holder.image.clearColorFilter();
-                } catch (Exception e) {
-                    holder.image.setImageResource(R.drawable.ic_category);
-                    holder.image.setColorFilter(holder.itemView.getContext().getColor(R.color.secondary_gray));
-                }
-            } else {
-                Glide.with(holder.itemView.getContext())
-                        .load(imageUrl)
-                        .placeholder(R.drawable.ic_category)
-                        .error(R.drawable.ic_category)
-                        .into(holder.image);
-                holder.image.clearColorFilter();
-            }
-        } else {
-            // Fallback to local icons if image is null
-            int iconRes = R.drawable.ic_category;
-            String name = subCategory.getSubCategoryName().toLowerCase();
-            if (name.contains("laptop")) iconRes = R.drawable.ic_electronics;
-            else if (name.contains("mobile")) iconRes = R.drawable.ic_electronics;
-            else if (name.contains("watch")) iconRes = R.drawable.ic_watch;
-            else if (name.contains("shoe")) iconRes = R.drawable.ic_shoes;
-            else if (name.contains("shirt")) iconRes = R.drawable.ic_men;
-            else if (name.contains("beauty")) iconRes = R.drawable.ic_beauty;
-            else if (name.contains("home")) iconRes = R.drawable.ic_home_cat;
-            else if (name.contains("kid")) iconRes = R.drawable.ic_kids;
-            
-            holder.image.setImageResource(iconRes);
-            if (iconRes == R.drawable.ic_category) {
-                holder.image.setColorFilter(holder.itemView.getContext().getColor(R.color.secondary_gray));
-            } else {
-                holder.image.clearColorFilter();
-            }
-        }
+
+        CategoryIconHelper.loadCategoryIcon(
+                holder.image,
+                subCategory.getSubCategoryImage(),
+                subCategory.getSubCategoryName()
+        );
 
         holder.itemView.setOnClickListener(v -> {
             android.content.Intent intent = new android.content.Intent(v.getContext(), ProductListActivity.class);

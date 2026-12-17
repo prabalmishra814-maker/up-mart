@@ -39,6 +39,7 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.amstudio.upmart.models.CategoryModel;
 import com.amstudio.upmart.models.NotificationModel;
 import com.amstudio.upmart.utils.CarouselZoomHelper;
+import com.amstudio.upmart.utils.CategoryIconHelper;
 import com.amstudio.upmart.models.ProductModel;
 import com.amstudio.upmart.api.SupabaseClient;
 import com.amstudio.upmart.api.SessionManager;
@@ -47,7 +48,6 @@ import com.amstudio.upmart.utils.DataCache;
 import com.amstudio.upmart.utils.LocationAddressHelper;
 import com.amstudio.upmart.utils.PriceUtils;
 import com.amstudio.upmart.utils.ProductSearchHelper;
-import com.bumptech.glide.Glide;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.ChipGroup;
@@ -1601,7 +1601,11 @@ public class HomeFragment extends Fragment {
             CategoryModel item = items.get(position);
             holder.name.setText(item.getCategoryName());
             
-            loadImage(item.getCategoryImage(), holder.icon);
+            CategoryIconHelper.loadCategoryIcon(
+                    holder.icon,
+                    item.getCategoryImage(),
+                    item.getCategoryName()
+            );
 
             holder.itemView.setOnClickListener(v -> {
                 Intent intent = new Intent(getContext(), ProductListActivity.class);
@@ -1609,38 +1613,6 @@ public class HomeFragment extends Fragment {
                 intent.putExtra("title", item.getCategoryName());
                 startActivity(intent);
             });
-        }
-
-        private void loadImage(String imageSource, ImageView imageView) {
-            if (imageSource == null || imageSource.isEmpty()) {
-                imageView.setImageResource(R.drawable.ic_category);
-                return;
-            }
-
-            Context context = getContext();
-            if (context == null) return;
-
-            if (imageSource.startsWith("http")) {
-                Glide.with(context)
-                        .load(imageSource)
-                        .placeholder(R.drawable.ic_category)
-                        .error(R.drawable.ic_category)
-                        .into(imageView);
-            } else {
-                int resId = context.getResources().getIdentifier(imageSource, "drawable", context.getPackageName());
-                if (resId != 0) {
-                    Glide.with(context)
-                            .load(resId)
-                            .placeholder(R.drawable.ic_category)
-                            .into(imageView);
-                } else {
-                    Glide.with(context)
-                            .load(imageSource)
-                            .placeholder(R.drawable.ic_category)
-                            .error(R.drawable.ic_category)
-                            .into(imageView);
-                }
-            }
         }
 
         @Override

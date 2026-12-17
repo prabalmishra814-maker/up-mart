@@ -1,19 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="60dp"
+    android:layout_width="68dp"
     android:layout_height="wrap_content"
-    android:layout_marginEnd="4dp"
+    android:layout_marginEnd="6dp"
     android:gravity="center"
     android:orientation="vertical"
-    android:paddingVertical="3dp">
+    android:paddingVertical="4dp">
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/cat_bg"
-        android:layout_width="50dp"
-        android:layout_height="50dp"
+        android:layout_width="54dp"
+        android:layout_height="54dp"
         app:cardBackgroundColor="#F3F4F6"
-        app:cardCornerRadius="14dp"
+        app:cardCornerRadius="15dp"
         app:cardElevation="0dp"
         app:strokeColor="#ECEEF2"
         app:strokeWidth="1dp">
@@ -22,7 +22,7 @@
             android:id="@+id/cat_icon"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:padding="5dp"
+            android:padding="6dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_category" />
 
@@ -35,7 +35,8 @@
         android:layout_marginTop="5dp"
         android:ellipsize="end"
         android:gravity="center"
-        android:maxLines="1"
+        android:lineSpacingExtra="1dp"
+        android:maxLines="2"
         android:text="Category"
         android:textColor="@color/dark_navy"
         android:textSize="11sp"

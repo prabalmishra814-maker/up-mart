@@ -290,23 +290,23 @@
             android:layout_height="match_parent"
             android:orientation="horizontal">
 
-            <!-- Left Sidebar Rail (23%) -->
+            <!-- Left Sidebar Rail (26%) -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvSidebar"
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="0.23"
+                android:layout_weight="0.26"
                 android:background="#FAFAFC"
                 android:clipToPadding="false"
                 android:paddingTop="4dp"
                 android:scrollbars="none"
                 tools:listitem="@layout/item_sidebar" />
 
-            <!-- Right Scrollable Showcase Pane (77%) -->
+            <!-- Right Scrollable Showcase Pane (74%) -->
             <androidx.core.widget.NestedScrollView
                 android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_weight="0.77"
+                android:layout_weight="0.74"
                 android:background="@color/white"
                 android:fillViewport="true">
 
