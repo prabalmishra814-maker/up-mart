@@ -72,7 +72,7 @@ public class ReplaceDetailsActivity extends AppCompatActivity {
         handleIntentData();
 
         if (swipeRefresh != null) {
-            swipeRefresh.setColorSchemeResources(R.color.accent_blue, R.color.savings_green);
+            swipeRefresh.setColorSchemeResources(R.color.brand_red, R.color.savings_green);
             swipeRefresh.setOnRefreshListener(this::fetchReplacementDetails);
         }
 

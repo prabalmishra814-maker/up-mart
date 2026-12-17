@@ -138,7 +138,7 @@
                     android:maxLines="1"
                     android:textColor="@color/text_subtitle"
                     android:textSize="11.5sp"
-                    tools:text="Order #LB-05 • Qty: 2 • ₹70" />
+                    tools:text="Order #UP-05 • Qty: 2 • ₹70" />
             </LinearLayout>
 
             <!-- OTP Pill -->
@@ -182,7 +182,7 @@
                 android:lineSpacingExtra="2dp"
                 android:textColor="@color/text_subtitle"
                 android:textSize="12.5sp"
-                tools:text="Your order #LB-05 is confirmed! Share Delivery OTP 4829 at delivery." />
+                tools:text="Your order #UP-05 is confirmed! Share Delivery OTP 4829 at delivery." />
 
             <LinearLayout
                 android:layout_width="match_parent"

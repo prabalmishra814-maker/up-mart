@@ -1,27 +1,34 @@
 package com.amstudio.upmart;
 
 import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Typeface;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.speech.RecognizerIntent;
+import android.text.Editable;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.app.ActivityOptionsCompat;
 import androidx.core.content.ContextCompat;
 import androidx.core.widget.NestedScrollView;
 import androidx.fragment.app.Fragment;
@@ -31,6 +38,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.amstudio.upmart.models.CategoryModel;
 import com.amstudio.upmart.models.NotificationModel;
+import com.amstudio.upmart.utils.CarouselZoomHelper;
 import com.amstudio.upmart.models.ProductModel;
 import com.amstudio.upmart.api.SupabaseClient;
 import com.amstudio.upmart.api.SessionManager;
@@ -38,6 +46,7 @@ import com.amstudio.upmart.models.WishlistModel;
 import com.amstudio.upmart.utils.DataCache;
 import com.amstudio.upmart.utils.LocationAddressHelper;
 import com.amstudio.upmart.utils.PriceUtils;
+import com.amstudio.upmart.utils.ProductSearchHelper;
 import com.bumptech.glide.Glide;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -46,6 +55,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import retrofit2.Call;
@@ -63,7 +73,19 @@ public class HomeFragment extends Fragment {
     private ProductAdapter popularProductsAdapter;
     private ProductAdapter dealsProductsAdapter;
     private ProductAdapter featuredBrandsAdapter;
+    private ProductAdapter homeSearchAdapter;
     private SwipeRefreshLayout swipeRefresh;
+    private EditText etHomeSearch;
+    private ImageView ivHomeSearchClear;
+    private View homeSearchResultsContainer;
+    private View homeSearchEmpty;
+    private View hsvHomeSearchTags;
+    private LinearLayout llHomeSearchTags;
+    private TextView tvHomeSearchHeader;
+    private TextView tvHomeSearchEmptyTitle;
+    private RecyclerView rvHomeSearchResults;
+    private OnBackPressedCallback homeSearchBackCallback;
+    private boolean isHomeSearchFetching = false;
 
     private List<ProductModel> allLoadedProducts = new ArrayList<>();
     private List<ProductModel> filteredProducts = new ArrayList<>();
@@ -79,6 +101,19 @@ public class HomeFragment extends Fragment {
     private boolean isLoadingMore = false;
     private boolean homeLocationAttempted = false;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private final ActivityResultLauncher<Intent> voiceSearchLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    ArrayList<String> matches = result.getData().getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+                    if (matches != null && !matches.isEmpty() && etHomeSearch != null) {
+                        String spoken = matches.get(0);
+                        etHomeSearch.setText(spoken);
+                        etHomeSearch.setSelection(spoken.length());
+                        etHomeSearch.requestFocus();
+                    }
+                }
+            });
 
     private final ActivityResultLauncher<String[]> locationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), result -> {
@@ -194,6 +229,7 @@ public class HomeFragment extends Fragment {
                 } else {
                     popularProductsAdapter.updateProducts(popularList);
                 }
+                CarouselZoomHelper.refresh(rvPopular, false);
             } else {
                 rvPopular.setVisibility(View.GONE);
             }
@@ -223,6 +259,7 @@ public class HomeFragment extends Fragment {
                 } else {
                     dealsProductsAdapter.updateProducts(dealsList);
                 }
+                CarouselZoomHelper.refresh(rvDeals, false);
             } else {
                 rvDeals.setVisibility(View.GONE);
             }
@@ -244,8 +281,10 @@ public class HomeFragment extends Fragment {
                     featuredBrandsAdapter = new ProductAdapter(getContext(), featuredList, true, ProductAdapter.LAYOUT_FEATURED_ROW,
                             cartProductIds, wishlistProductIds, sessionManager, () -> updateHomeCartBadge(cartProductIds.size()));
                     rvFeatured.setAdapter(featuredBrandsAdapter);
+                    CarouselZoomHelper.refresh(rvFeatured, true);
                 } else {
                     featuredBrandsAdapter.updateProducts(featuredList);
+                    CarouselZoomHelper.refresh(rvFeatured, false);
                 }
             } else {
                 if (featuredHeader != null) featuredHeader.setVisibility(View.GONE);
@@ -254,6 +293,13 @@ public class HomeFragment extends Fragment {
         }
 
         applyProductFilter(view);
+
+        if (etHomeSearch != null) {
+            String activeQuery = etHomeSearch.getText() != null ? etHomeSearch.getText().toString().trim() : "";
+            if (!activeQuery.isEmpty()) {
+                performInlineHomeSearch(activeQuery);
+            }
+        }
     }
 
     private void applyProductFilter(View view) {
@@ -336,6 +382,7 @@ public class HomeFragment extends Fragment {
                             cartProductIds, wishlistProductIds, sessionManager, () -> updateHomeCartBadge(cartProductIds.size()));
                     rvBest.setAdapter(allProductsAdapter);
                 } else {
+                    allProductsAdapter.resetEntryAnimation();
                     allProductsAdapter.updateProducts(displayedProducts);
                 }
             }
@@ -775,8 +822,16 @@ public class HomeFragment extends Fragment {
     @Override
     public void onHiddenChanged(boolean hidden) {
         super.onHiddenChanged(hidden);
-        if (!hidden) {
+        if (hidden) {
+            if (homeSearchBackCallback != null) {
+                homeSearchBackCallback.setEnabled(false);
+            }
+            hideHomeKeyboard();
+        } else {
             syncHomeStateOnShow();
+            if (homeSearchBackCallback != null && homeSearchResultsContainer != null) {
+                homeSearchBackCallback.setEnabled(homeSearchResultsContainer.getVisibility() == View.VISIBLE);
+            }
         }
     }
 
@@ -798,6 +853,9 @@ public class HomeFragment extends Fragment {
         }
         if (featuredBrandsAdapter != null) {
             featuredBrandsAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
+        }
+        if (homeSearchAdapter != null) {
+            homeSearchAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
         }
         updateHomeCartBadge(cartProductIds.size());
         fetchUserAddress(getView());
@@ -962,18 +1020,21 @@ public class HomeFragment extends Fragment {
         RecyclerView rvPopular = view.findViewById(R.id.rv_popular_products);
         if (rvPopular != null) {
             rvPopular.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+            CarouselZoomHelper.attach(rvPopular, 78, 1.12f, 0.84f, 0.82f, false);
         }
 
         // 3. Best Offers Horizontal Carousel
         RecyclerView rvDeals = view.findViewById(R.id.rv_deals_products);
         if (rvDeals != null) {
             rvDeals.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+            CarouselZoomHelper.attach(rvDeals, 78, 1.12f, 0.84f, 0.82f, false);
         }
 
         // 4. Featured Top Rated Horizontal Row
         RecyclerView rvFeatured = view.findViewById(R.id.rv_featured_brands);
         if (rvFeatured != null) {
             rvFeatured.setLayoutManager(new LinearLayoutManager(getContext(), LinearLayoutManager.HORIZONTAL, false));
+            CarouselZoomHelper.attach(rvFeatured, 188, 1.06f, 0.86f, 0.84f, true);
         }
 
         // 5. Explore Products Grid
@@ -1018,6 +1079,9 @@ public class HomeFragment extends Fragment {
                     }
                     if (featuredBrandsAdapter != null) {
                         featuredBrandsAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
+                    }
+                    if (homeSearchAdapter != null) {
+                        homeSearchAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
                     }
                 }
             }
@@ -1064,6 +1128,9 @@ public class HomeFragment extends Fragment {
                     }
                     if (featuredBrandsAdapter != null) {
                         featuredBrandsAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
+                    }
+                    if (homeSearchAdapter != null) {
+                        homeSearchAdapter.updateCartAndWishlistSets(cartProductIds, wishlistProductIds);
                     }
                     updateHomeCartBadge(cartProductIds.size());
                 }
@@ -1129,6 +1196,8 @@ public class HomeFragment extends Fragment {
     }
 
     private void fetchProductsFromSupabase(View view) {
+        if (view == null) return;
+        isHomeSearchFetching = true;
         String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
         ShimmerFrameLayout shimmer = view.findViewById(R.id.shimmer_best_selling);
         
@@ -1139,6 +1208,7 @@ public class HomeFragment extends Fragment {
         ).enqueue(new Callback<List<ProductModel>>() {
             @Override
             public void onResponse(Call<List<ProductModel>> call, Response<List<ProductModel>> response) {
+                isHomeSearchFetching = false;
                 if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
                 if (!isAdded()) return;
                 if (shimmer != null) {
@@ -1155,6 +1225,7 @@ public class HomeFragment extends Fragment {
 
             @Override
             public void onFailure(Call<List<ProductModel>> call, Throwable t) {
+                isHomeSearchFetching = false;
                 if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
                 if (!isAdded()) return;
                 if (shimmer != null) {
@@ -1206,25 +1277,228 @@ public class HomeFragment extends Fragment {
         });
     }
 
-    private void setupClickListeners(View view) {
+    private void setupHomeSearch(View view) {
+        etHomeSearch = view.findViewById(R.id.et_home_search);
+        ivHomeSearchClear = view.findViewById(R.id.iv_home_search_clear);
+        ImageView ivMicSearch = view.findViewById(R.id.iv_mic_search);
+        homeSearchResultsContainer = view.findViewById(R.id.home_search_results_container);
+        homeSearchEmpty = view.findViewById(R.id.home_search_empty);
+        hsvHomeSearchTags = view.findViewById(R.id.hsv_home_search_tags);
+        llHomeSearchTags = view.findViewById(R.id.ll_home_search_tags);
+        tvHomeSearchHeader = view.findViewById(R.id.tv_home_search_header);
+        tvHomeSearchEmptyTitle = view.findViewById(R.id.tv_home_search_empty_title);
+        rvHomeSearchResults = view.findViewById(R.id.rv_home_search_results);
+        TextView tvOpenFullSearch = view.findViewById(R.id.tv_home_search_open_full);
         View searchCard = view.findViewById(R.id.home_search_card);
-        searchCard.setOnClickListener(v -> {
-            Intent intent = new Intent(getContext(), SearchActivity.class);
-            if (getActivity() != null) {
-                ActivityOptionsCompat options = ActivityOptionsCompat.makeSceneTransitionAnimation(
-                        getActivity(), searchCard, "search_bar_transition");
-                startActivity(intent, options.toBundle());
-            } else {
-                startActivity(intent);
-            }
-        });
 
-        EditText etHomeSearch = view.findViewById(R.id.et_home_search);
-        if (etHomeSearch != null) {
-            etHomeSearch.setFocusable(false);
-            etHomeSearch.setClickable(true);
-            etHomeSearch.setOnClickListener(v -> view.findViewById(R.id.home_search_card).performClick());
+        if (rvHomeSearchResults != null && getContext() != null) {
+            rvHomeSearchResults.setLayoutManager(new GridLayoutManager(getContext(), 2));
+            homeSearchAdapter = new ProductAdapter(
+                    getContext(),
+                    new ArrayList<>(),
+                    false,
+                    cartProductIds,
+                    wishlistProductIds,
+                    sessionManager,
+                    () -> updateHomeCartBadge(cartProductIds.size())
+            );
+            rvHomeSearchResults.setAdapter(homeSearchAdapter);
         }
+
+        homeSearchBackCallback = new OnBackPressedCallback(false) {
+            @Override
+            public void handleOnBackPressed() {
+                clearHomeSearch();
+            }
+        };
+        if (getActivity() != null) {
+            requireActivity().getOnBackPressedDispatcher().addCallback(getViewLifecycleOwner(), homeSearchBackCallback);
+        }
+
+        if (searchCard != null && etHomeSearch != null) {
+            searchCard.setOnClickListener(v -> {
+                etHomeSearch.requestFocus();
+                InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (imm != null) {
+                    imm.showSoftInput(etHomeSearch, 0);
+                }
+            });
+        }
+
+        if (etHomeSearch != null) {
+            etHomeSearch.addTextChangedListener(new TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                    String query = s != null ? s.toString().trim() : "";
+                    if (query.isEmpty()) {
+                        if (ivHomeSearchClear != null) ivHomeSearchClear.setVisibility(View.GONE);
+                        if (homeSearchResultsContainer != null) homeSearchResultsContainer.setVisibility(View.GONE);
+                        if (homeSearchBackCallback != null) homeSearchBackCallback.setEnabled(false);
+                    } else {
+                        if (ivHomeSearchClear != null) ivHomeSearchClear.setVisibility(View.VISIBLE);
+                        if (homeSearchResultsContainer != null) homeSearchResultsContainer.setVisibility(View.VISIBLE);
+                        if (homeSearchBackCallback != null) homeSearchBackCallback.setEnabled(true);
+                        performInlineHomeSearch(query);
+                    }
+                }
+
+                @Override
+                public void afterTextChanged(Editable s) {}
+            });
+
+            etHomeSearch.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == EditorInfo.IME_ACTION_SEARCH || actionId == EditorInfo.IME_ACTION_DONE) {
+                    String query = etHomeSearch.getText() != null ? etHomeSearch.getText().toString().trim() : "";
+                    if (!query.isEmpty()) {
+                        performInlineHomeSearch(query);
+                    }
+                    hideHomeKeyboard();
+                    return true;
+                }
+                return false;
+            });
+        }
+
+        if (ivHomeSearchClear != null) {
+            ivHomeSearchClear.setOnClickListener(v -> clearHomeSearch());
+        }
+
+        if (ivMicSearch != null) {
+            ivMicSearch.setOnClickListener(v -> startHomeVoiceSearch());
+        }
+
+        if (tvOpenFullSearch != null) {
+            tvOpenFullSearch.setOnClickListener(v -> {
+                Intent intent = new Intent(getContext(), SearchActivity.class);
+                if (etHomeSearch != null && etHomeSearch.getText() != null) {
+                    String query = etHomeSearch.getText().toString().trim();
+                    if (!query.isEmpty()) {
+                        intent.putExtra("initial_query", query);
+                    }
+                }
+                startActivity(intent);
+            });
+        }
+    }
+
+    private void performInlineHomeSearch(String query) {
+        if (!isAdded() || getContext() == null) return;
+
+        List<ProductModel> source = (allLoadedProducts != null && !allLoadedProducts.isEmpty())
+                ? allLoadedProducts
+                : DataCache.getInstance().getProducts();
+
+        if ((source == null || source.isEmpty()) && !isHomeSearchFetching && getView() != null) {
+            fetchProductsFromSupabase(getView());
+        }
+
+        ProductSearchHelper.SearchResult result = ProductSearchHelper.search(source, query);
+
+        if (homeSearchAdapter != null) {
+            homeSearchAdapter.updateProducts(result.products);
+        }
+
+        if (tvHomeSearchHeader != null) {
+            int count = result.products.size();
+            if (count > 0) {
+                tvHomeSearchHeader.setText(String.format(Locale.getDefault(), "%d matching & related items", count));
+            } else {
+                tvHomeSearchHeader.setText(String.format(Locale.getDefault(), "Results for \"%s\"", query));
+            }
+        }
+
+        renderSearchTags(result.relatedTags);
+
+        boolean hasResults = !result.products.isEmpty();
+        if (rvHomeSearchResults != null) {
+            rvHomeSearchResults.setVisibility(hasResults ? View.VISIBLE : View.GONE);
+        }
+        if (homeSearchEmpty != null) {
+            homeSearchEmpty.setVisibility(hasResults ? View.GONE : View.VISIBLE);
+        }
+        if (!hasResults && tvHomeSearchEmptyTitle != null) {
+            tvHomeSearchEmptyTitle.setText(String.format(Locale.getDefault(), "No products matching \"%s\"", query));
+        }
+    }
+
+    private void renderSearchTags(List<String> tags) {
+        if (llHomeSearchTags == null || hsvHomeSearchTags == null || getContext() == null) return;
+        llHomeSearchTags.removeAllViews();
+        if (tags == null || tags.isEmpty()) {
+            hsvHomeSearchTags.setVisibility(View.GONE);
+            return;
+        }
+
+        hsvHomeSearchTags.setVisibility(View.VISIBLE);
+        float density = getResources().getDisplayMetrics().density;
+        int padH = (int) (12 * density);
+        int padV = (int) (6 * density);
+        int marginEnd = (int) (8 * density);
+
+        for (String tag : tags) {
+            TextView pill = new TextView(getContext());
+            pill.setText(tag);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            pill.setTextColor(ContextCompat.getColor(getContext(), R.color.brand_red));
+            pill.setTypeface(null, Typeface.BOLD);
+            pill.setBackgroundResource(R.drawable.bg_filter_chip_selected);
+            pill.setPadding(padH, padV, padH, padV);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            lp.setMarginEnd(marginEnd);
+            pill.setLayoutParams(lp);
+
+            pill.setOnClickListener(v -> {
+                if (etHomeSearch != null) {
+                    etHomeSearch.setText(tag);
+                    etHomeSearch.setSelection(tag.length());
+                }
+            });
+            llHomeSearchTags.addView(pill);
+        }
+    }
+
+    private void clearHomeSearch() {
+        if (etHomeSearch != null) {
+            etHomeSearch.setText("");
+            etHomeSearch.clearFocus();
+        }
+        if (ivHomeSearchClear != null) ivHomeSearchClear.setVisibility(View.GONE);
+        if (homeSearchResultsContainer != null) homeSearchResultsContainer.setVisibility(View.GONE);
+        if (homeSearchBackCallback != null) homeSearchBackCallback.setEnabled(false);
+        hideHomeKeyboard();
+    }
+
+    private void startHomeVoiceSearch() {
+        Intent intent = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        intent.putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault());
+        intent.putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak to search UP Mart...");
+        try {
+            voiceSearchLauncher.launch(intent);
+        } catch (Exception e) {
+            if (getContext() != null) {
+                Toast.makeText(getContext(), "Voice search not supported on your device", Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    private void hideHomeKeyboard() {
+        if (!isAdded() || getContext() == null || etHomeSearch == null) return;
+        InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(etHomeSearch.getWindowToken(), 0);
+        }
+    }
+
+    private void setupClickListeners(View view) {
+        setupHomeSearch(view);
 
         View wishlistContainer = view.findViewById(R.id.home_wishlist_container);
         if (wishlistContainer != null) {

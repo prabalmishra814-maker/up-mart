@@ -143,6 +143,16 @@
                 app:strokeColor="#FECDD3"
                 app:strokeWidth="1dp" />
 
+            <TextView
+                android:id="@+id/tv_app_version"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="20dp"
+                android:text="@string/app_version_default"
+                android:textColor="@color/text_hint"
+                android:textSize="12sp" />
+
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 

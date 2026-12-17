@@ -1,13 +1,41 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
-    <style name="Base.Theme.LightShop" parent="Theme.Material3.Light.NoActionBar">
+    <style name="Base.Theme.UPmart" parent="Theme.Material3.Light.NoActionBar">
         <!-- Force light status bar and navigation bar even in night mode -->
         <item name="android:statusBarColor">@color/white</item>
         <item name="android:windowLightStatusBar">true</item>
         <item name="android:navigationBarColor">@color/white</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="o_mr1">true</item>
         <item name="android:windowBackground">@color/white</item>
+        <item name="android:colorBackground">@color/white</item>
+
+        <!-- UP Mart Brand Material 3 Colors (prevents default purple fallback) -->
+        <item name="colorPrimary">@color/brand_red</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/brand_red_light</item>
+        <item name="colorOnPrimaryContainer">@color/brand_red_dark</item>
+        <item name="colorSecondary">@color/brand_red_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorAccent">@color/brand_red</item>
+        <item name="colorControlActivated">@color/brand_red</item>
+        <item name="android:textColorHighlight">#33FF1F0A</item>
+        <item name="colorSurface">@color/white</item>
+        <item name="colorSurfaceVariant">@color/white</item>
 
         <!-- Professional Bottom Navigation Style -->
         <item name="bottomNavigationStyle">@style/Widget.App.BottomNavigationView</item>
+    </style>
+
+    <style name="Theme.UPmart.HiddenChat" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/chat_accent</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/chat_accent_soft</item>
+        <item name="colorOnPrimaryContainer">@color/chat_text_primary</item>
+        <item name="colorSecondary">@color/chat_accent_dark</item>
+        <item name="colorOnSecondary">@color/white</item>
+        <item name="colorSurface">@color/chat_surface</item>
+        <item name="colorOnSurface">@color/chat_text_primary</item>
+        <item name="android:windowBackground">@color/chat_bg</item>
+        <item name="android:colorBackground">@color/chat_bg</item>
     </style>
 </resources>

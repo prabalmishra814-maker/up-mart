@@ -197,13 +197,21 @@ CREATE TABLE IF NOT EXISTS public.reviews (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
--- 12. Store Delivery Config Table (₹7 per 1.5 km slab)
+-- 12. Store Delivery Config Table (Admin configurable per km delivery charge)
 CREATE TABLE IF NOT EXISTS public.store_delivery_config (
     id BIGSERIAL PRIMARY KEY,
     latitude DOUBLE PRECISION NOT NULL DEFAULT 26.8467,
     longitude DOUBLE PRECISION NOT NULL DEFAULT 80.9462,
-    per_km_charge DOUBLE PRECISION NOT NULL DEFAULT 7.0
+    per_km_charge DOUBLE PRECISION NOT NULL DEFAULT 7.0,
+    step_km DOUBLE PRECISION NOT NULL DEFAULT 1.5,
+    free_first_order BOOLEAN NOT NULL DEFAULT FALSE
 );
+
+ALTER TABLE IF EXISTS public.store_delivery_config
+    ADD COLUMN IF NOT EXISTS step_km DOUBLE PRECISION NOT NULL DEFAULT 1.5;
+
+ALTER TABLE IF EXISTS public.store_delivery_config
+    ADD COLUMN IF NOT EXISTS free_first_order BOOLEAN NOT NULL DEFAULT FALSE;
 
 -- 13. App Config Table
 CREATE TABLE IF NOT EXISTS public.app_config (
@@ -212,9 +220,9 @@ CREATE TABLE IF NOT EXISTS public.app_config (
     instagram_url TEXT DEFAULT 'https://www.instagram.com',
     contact_number TEXT DEFAULT '9696325847',
     contact_email TEXT DEFAULT 'support@upmart.com',
-    about_url TEXT DEFAULT 'https://lightbasketsabout.netlify.app/',
-    terms_conditions_url TEXT DEFAULT 'https://lightbasketstermcondition.netlify.app/',
-    privacy_policy_url TEXT DEFAULT 'https://lightbasketprivacy.netlify.app/',
+    about_url TEXT DEFAULT 'https://upmart-app.netlify.app/about.html',
+    terms_conditions_url TEXT DEFAULT 'https://upmart-app.netlify.app/terms.html',
+    privacy_policy_url TEXT DEFAULT 'https://upmart-app.netlify.app/privacy.html',
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -268,11 +276,11 @@ ALTER TABLE public.serviceable_locations DISABLE ROW LEVEL SECURITY;
 -- ============================================================
 INSERT INTO public.app_config (facebook_url, instagram_url, contact_number, contact_email, about_url, terms_conditions_url, privacy_policy_url)
 SELECT 'https://www.facebook.com', 'https://www.instagram.com', '9696325847', 'support@upmart.com',
-       'https://lightbasketsabout.netlify.app/', 'https://lightbasketstermcondition.netlify.app/', 'https://lightbasketprivacy.netlify.app/'
+       'https://upmart-app.netlify.app/about.html', 'https://upmart-app.netlify.app/terms.html', 'https://upmart-app.netlify.app/privacy.html'
 WHERE NOT EXISTS (SELECT 1 FROM public.app_config);
 
-INSERT INTO public.store_delivery_config (latitude, longitude, per_km_charge)
-SELECT 26.8467, 80.9462, 7.0
+INSERT INTO public.store_delivery_config (latitude, longitude, per_km_charge, step_km)
+SELECT 26.8467, 80.9462, 7.0, 1.5
 WHERE NOT EXISTS (SELECT 1 FROM public.store_delivery_config);
 
 INSERT INTO public.banners (image_url)

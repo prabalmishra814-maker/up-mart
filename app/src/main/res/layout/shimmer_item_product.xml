@@ -1,73 +1,93 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="160dp"
-    android:layout_height="wrap_content"
+    android:layout_width="168dp"
+    android:layout_height="284dp"
     android:layout_margin="6dp"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="1dp"
-    app:strokeColor="#ECEEF2"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="2dp"
+    app:strokeColor="#E5E7EB"
     app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingBottom="12dp">
+        android:layout_height="match_parent">
 
         <!-- Image Placeholder -->
         <View
             android:id="@+id/shimmer_image"
             android:layout_width="match_parent"
-            android:layout_height="140dp"
-            android:layout_margin="8dp"
+            android:layout_height="154dp"
+            android:layout_margin="6dp"
             android:background="@drawable/bg_rounded_shimmer"
             app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Subtitle / Brand Placeholder -->
+        <View
+            android:id="@+id/shimmer_subtitle"
+            android:layout_width="72dp"
+            android:layout_height="10dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="9dp"
+            android:background="@drawable/bg_rounded_shimmer"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/shimmer_image" />
 
         <!-- Title Line 1 Placeholder -->
         <View
             android:id="@+id/shimmer_title"
             android:layout_width="0dp"
-            android:layout_height="14dp"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="13dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="6dp"
             android:background="@drawable/bg_rounded_shimmer"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/shimmer_image" />
+            app:layout_constraintTop_toBottomOf="@id/shimmer_subtitle" />
 
         <!-- Title Line 2 Placeholder -->
         <View
             android:id="@+id/shimmer_title_2"
             android:layout_width="96dp"
-            android:layout_height="14dp"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="6dp"
+            android:layout_height="13dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginTop="5dp"
             android:background="@drawable/bg_rounded_shimmer"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/shimmer_title" />
 
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="10dp"
+            android:background="#F3F4F6"
+            app:layout_constraintBottom_toTopOf="@id/shimmer_price"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
         <!-- Price Placeholder -->
         <View
             android:id="@+id/shimmer_price"
-            android:layout_width="56dp"
-            android:layout_height="18dp"
-            android:layout_marginStart="10dp"
-            android:layout_marginTop="12dp"
+            android:layout_width="60dp"
+            android:layout_height="20dp"
+            android:layout_marginStart="12dp"
+            android:layout_marginBottom="18dp"
             android:background="@drawable/bg_rounded_shimmer"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/shimmer_title_2" />
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
 
-        <!-- Add Button Placeholder -->
+        <!-- Add Pill Placeholder -->
         <View
             android:id="@+id/shimmer_add_btn"
-            android:layout_width="54dp"
-            android:layout_height="26dp"
+            android:layout_width="62dp"
+            android:layout_height="34dp"
             android:layout_marginEnd="10dp"
+            android:layout_marginBottom="12dp"
             android:background="@drawable/bg_rounded_shimmer"
-            app:layout_constraintBottom_toBottomOf="@id/shimmer_price"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/shimmer_price" />
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

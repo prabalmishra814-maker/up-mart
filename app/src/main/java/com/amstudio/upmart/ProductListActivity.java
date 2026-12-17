@@ -22,6 +22,7 @@ import com.amstudio.upmart.models.ProductModel;
 import com.amstudio.upmart.models.WishlistModel;
 import com.amstudio.upmart.utils.DataCache;
 import com.amstudio.upmart.utils.PriceUtils;
+import com.amstudio.upmart.utils.ProductSearchHelper;
 import com.amstudio.upmart.utils.StatusBarUtils;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ public class ProductListActivity extends AppCompatActivity {
 
     private RecyclerView rvProducts;
     private View emptyProductsLayout;
+    private TextView tvProductCountBadge;
     private HorizontalScrollView scrollCategoryChips;
     private LinearLayout layoutCategoryChips;
     private ProductAdapter adapter;
@@ -52,22 +54,25 @@ public class ProductListActivity extends AppCompatActivity {
     private String subCategoryName;
     private String selectedCategory = "ALL";
     private boolean offersOnly = false;
+    private boolean foodOnly = false;
     private final List<String> categoryOptions = new ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_product_list);
-        StatusBarUtils.applyRedStatusBar(this, R.id.product_list_root, R.id.status_bar_bg);
+        StatusBarUtils.applyWhiteStatusBar(this);
 
         Toolbar toolbar = findViewById(R.id.toolbar);
         setSupportActionBar(toolbar);
         toolbar.setNavigationOnClickListener(v -> finish());
+        tvProductCountBadge = findViewById(R.id.tv_product_count_badge);
 
         String title = getIntent().getStringExtra("title");
         categoryName = getIntent().getStringExtra("category");
         subCategoryName = getIntent().getStringExtra("subcategory");
         offersOnly = getIntent().getBooleanExtra("offers_only", false);
+        foodOnly = getIntent().getBooleanExtra("food_only", false);
 
         if (categoryName != null && !categoryName.trim().isEmpty()) {
             selectedCategory = categoryName.trim();
@@ -146,6 +151,21 @@ public class ProductListActivity extends AppCompatActivity {
         });
     }
 
+    private boolean isFoodCategoryAllowed(String catName) {
+        if (!foodOnly) return true;
+        if (catName == null || catName.trim().isEmpty()) return false;
+        String trimmed = catName.trim();
+        if (ProductSearchHelper.isNonFoodText(trimmed)) return false;
+        if (ProductSearchHelper.isFoodCategory(trimmed)) return true;
+        for (ProductModel p : allProducts) {
+            if (p.getCategory() != null && p.getCategory().trim().equalsIgnoreCase(trimmed)
+                    && ProductSearchHelper.isFoodProduct(p)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     private void rebuildCategoryOptionsAndChips() {
         if (layoutCategoryChips == null || scrollCategoryChips == null) return;
 
@@ -154,23 +174,36 @@ public class ProductListActivity extends AppCompatActivity {
             for (CategoryModel cat : DataCache.getInstance().getCategories()) {
                 if (cat.getCategoryName() != null && !cat.getCategoryName().trim().isEmpty()) {
                     String trimmed = cat.getCategoryName().trim();
-                    uniqueCategories.putIfAbsent(trimmed.toLowerCase(), trimmed);
+                    if (isFoodCategoryAllowed(trimmed)) {
+                        uniqueCategories.putIfAbsent(trimmed.toLowerCase(), trimmed);
+                    }
                 }
             }
         }
         for (ProductModel p : allProducts) {
             if (p.getCategory() != null && !p.getCategory().trim().isEmpty()) {
                 String trimmed = p.getCategory().trim();
-                uniqueCategories.putIfAbsent(trimmed.toLowerCase(), trimmed);
+                if (isFoodCategoryAllowed(trimmed)) {
+                    uniqueCategories.putIfAbsent(trimmed.toLowerCase(), trimmed);
+                }
             }
         }
-        if (!"ALL".equalsIgnoreCase(selectedCategory) && !selectedCategory.isEmpty()) {
+        if (!"ALL".equalsIgnoreCase(selectedCategory) && !selectedCategory.isEmpty()
+                && (!foodOnly || isFoodCategoryAllowed(selectedCategory))) {
             uniqueCategories.putIfAbsent(selectedCategory.toLowerCase(), selectedCategory);
+        }
+
+        List<String> sortedCats = new ArrayList<>(uniqueCategories.values());
+        if (foodOnly) {
+            sortedCats.sort((a, b) -> Integer.compare(
+                    ProductSearchHelper.getFoodPriority(b),
+                    ProductSearchHelper.getFoodPriority(a)
+            ));
         }
 
         categoryOptions.clear();
         categoryOptions.add("ALL");
-        categoryOptions.addAll(uniqueCategories.values());
+        categoryOptions.addAll(sortedCats);
 
         if (categoryOptions.size() <= 1) {
             scrollCategoryChips.setVisibility(View.GONE);
@@ -215,6 +248,9 @@ public class ProductListActivity extends AppCompatActivity {
             chip.setOnClickListener(v -> {
                 if (!selectedCategory.equalsIgnoreCase(option)) {
                     selectedCategory = option;
+                    if (adapter != null) {
+                        adapter.resetEntryAnimation();
+                    }
                     renderCategoryChips();
                     applyCategoryAndOfferFilter();
                 }
@@ -287,20 +323,59 @@ public class ProductListActivity extends AppCompatActivity {
     private void applyCategoryAndOfferFilter() {
         List<ProductModel> byCategory = new ArrayList<>();
         if ("ALL".equalsIgnoreCase(selectedCategory)) {
-            byCategory.addAll(allProducts);
-        } else {
             for (ProductModel p : allProducts) {
-                if (p.getCategory() != null && p.getCategory().trim().equalsIgnoreCase(selectedCategory)) {
+                if (!foodOnly || ProductSearchHelper.isFoodProduct(p)) {
                     byCategory.add(p);
                 }
             }
+        } else {
+            for (ProductModel p : allProducts) {
+                if (p.getCategory() != null && p.getCategory().trim().equalsIgnoreCase(selectedCategory)) {
+                    if (!foodOnly || ProductSearchHelper.isFoodProduct(p)) {
+                        byCategory.add(p);
+                    }
+                }
+            }
+        }
+
+        if (foodOnly) {
+            byCategory.sort((a, b) -> {
+                int pa = Math.max(
+                        ProductSearchHelper.getFoodPriority(a.getCategory()),
+                        Math.max(ProductSearchHelper.getFoodPriority(a.getSubCategory()),
+                                ProductSearchHelper.getFoodPriority(a.getProductName()))
+                );
+                int pb = Math.max(
+                        ProductSearchHelper.getFoodPriority(b.getCategory()),
+                        Math.max(ProductSearchHelper.getFoodPriority(b.getSubCategory()),
+                                ProductSearchHelper.getFoodPriority(b.getProductName()))
+                );
+                return Integer.compare(pb, pa);
+            });
         }
 
         List<ProductModel> finalItems = filterAndSortIfOffers(byCategory, offersOnly);
         adapter.updateProducts(finalItems);
 
+        if (tvProductCountBadge != null) {
+            int count = finalItems.size();
+            tvProductCountBadge.setText(count == 1 ? "1 item" : count + " items");
+            tvProductCountBadge.setVisibility(View.VISIBLE);
+            tvProductCountBadge.animate().cancel();
+            tvProductCountBadge.setScaleX(0.9f);
+            tvProductCountBadge.setScaleY(0.9f);
+            tvProductCountBadge.animate().scaleX(1f).scaleY(1f).setDuration(220).start();
+        }
+
         boolean empty = finalItems.isEmpty();
-        rvProducts.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (!empty && rvProducts.getVisibility() != View.VISIBLE) {
+            rvProducts.setAlpha(0f);
+            rvProducts.setTranslationY(24f);
+            rvProducts.setVisibility(View.VISIBLE);
+            rvProducts.animate().alpha(1f).translationY(0f).setDuration(260).start();
+        } else {
+            rvProducts.setVisibility(empty ? View.GONE : View.VISIBLE);
+        }
         if (emptyProductsLayout != null) {
             emptyProductsLayout.setVisibility(empty ? View.VISIBLE : View.GONE);
         }

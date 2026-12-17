@@ -15,7 +15,8 @@
         app:cardBackgroundColor="#F3F4F6"
         app:cardCornerRadius="14dp"
         app:cardElevation="0dp"
-        app:strokeWidth="0dp">
+        app:strokeColor="#ECEEF2"
+        app:strokeWidth="1dp">
 
         <ImageView
             android:id="@+id/cat_icon"

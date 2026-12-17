@@ -43,6 +43,15 @@ public class FullScreenImageActivity extends AppCompatActivity {
 
         ImageAdapter adapter = new ImageAdapter(images);
         viewPager.setAdapter(adapter);
+        viewPager.setPageTransformer((page, position) -> {
+            float absPos = Math.abs(position);
+            float scale = 1.0f - 0.10f * Math.min(1f, absPos);
+            page.setPivotX(page.getWidth() / 2f);
+            page.setPivotY(page.getHeight() / 2f);
+            page.setScaleX(scale);
+            page.setScaleY(scale);
+            page.setAlpha(1.0f - 0.35f * Math.min(1f, absPos));
+        });
         viewPager.setCurrentItem(startPosition, false);
 
         tvCounter.setText((startPosition + 1) + " / " + images.size());

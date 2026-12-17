@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>UPmart - Admin Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 108 108'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23D91407'/%3E%3Cstop offset='100%25' stop-color='%23FF3B24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='108' height='108' rx='24' fill='url(%23g)'/%3E%3Cpath d='M39,36 C39,22 69,22 69,36' fill='none' stroke='%23FFD400' stroke-width='6' stroke-linecap='round'/%3E%3Cpath d='M28,34 L80,34 C84,34 87,37 87.5,41 L90,77 C90.6,83 85.5,89 79,89 L29,89 C22.5,89 17.4,83 18,77 L20.5,41 C21,37 24,34 28,34 Z' fill='%23FFF'/%3E%3Ctext x='54' y='66' text-anchor='middle' font-family='Arial,sans-serif' font-weight='900' font-size='28' fill='%23E01805'%3EUP%3C/text%3E%3Crect x='36' y='74' width='36' height='5' rx='2.5' fill='%23FFD400'/%3E%3C/svg%3E">
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome Icons -->
@@ -19,13 +20,13 @@
           extend: {
             colors: {
               brand: {
-                50: '#f5f3ff',
-                100: '#ede9fe',
-                500: '#8b5cf6',
-                600: '#7c3aed',
-                700: '#6d28d9',
-                800: '#5b21b6',
-                900: '#4c1d95'
+                50: '#fef2f2',
+                100: '#fee2e2',
+                500: '#ef4444',
+                600: '#dc2626',
+                700: '#b91c1c',
+                800: '#991b1b',
+                900: '#7f1d1d'
               }
             }
           }
@@ -39,7 +40,7 @@
     .hidden { display: none; }
     .sidebar-link.active {
       background-color: rgba(255, 255, 255, 0.15);
-      border-left: 4px solid #a78bfa;
+      border-left: 4px solid #f87171;
       font-weight: 600;
     }
     .badge-Pending { background-color: #fef3c7; color: #92400e; }
@@ -61,8 +62,15 @@
       <!-- Brand Header -->
       <div class="p-5 flex items-center justify-between border-b border-slate-800">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-indigo-500 flex items-center justify-center shadow-lg shadow-brand-500/30">
-            <i class="fa-solid fa-shopping-basket text-xl text-white"></i>
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-tr from-red-600 to-rose-500 flex items-center justify-center shadow-lg shadow-red-500/30 p-1.5">
+            <svg viewBox="0 0 108 108" class="w-full h-full" xmlns="http://www.w3.org/2000/svg" aria-label="UP Mart">
+              <path d="M37,33 C37,16 71,16 71,33" fill="none" stroke="#FFD400" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M86,15 L88.2,20 L93.2,22.2 L88.2,24.4 L86,29.4 L83.8,24.4 L78.8,22.2 L83.8,20 Z" fill="#FFD400"/>
+              <path d="M27,31 L81,31 C85.8,31 89.5,34.6 90,39.4 L93.4,78.4 C94.1,85.7 88.3,92 81,92 L27,92 C19.7,92 13.9,85.7 14.6,78.4 L18,39.4 C18.5,34.6 22.2,31 27,31 Z" fill="#FFFFFF"/>
+              <path d="M30.5,45.5 L36.5,45.5 L36.5,61.2 C36.5,64.2 38.2,65.7 40.9,65.7 C43.6,65.7 45.3,64.2 45.3,61.2 L45.3,45.5 L51.3,45.5 L51.3,61.6 C51.3,67.6 46.8,71.2 40.9,71.2 C35,71.2 30.5,67.6 30.5,61.6 Z" fill="#E01805"/>
+              <path fill-rule="evenodd" d="M56.8,45.5 L69.2,45.5 C74.6,45.5 78.2,48.6 78.2,53.5 C78.2,58.4 74.6,61.6 69.2,61.6 L62.8,61.6 L62.8,70.9 L56.8,70.9 Z M62.8,50.5 L62.8,56.7 L68.5,56.7 C70.8,56.7 72.1,55.5 72.1,53.5 C72.1,51.5 70.8,50.5 68.5,50.5 Z" fill="#E01805"/>
+              <rect x="33.1" y="77.8" width="41.8" height="4.8" rx="2.4" fill="#FFD400"/>
+            </svg>
           </div>
           <div>
             <h1 class="font-bold text-lg leading-tight tracking-wide">UPmart</h1>
@@ -209,9 +217,12 @@
                   <i class="fa-solid fa-tag"></i>
                 </div>
               </div>
-              <p class="text-xs text-gray-400 mt-3 flex items-center gap-1">
-                <i class="fa-solid fa-layer-group text-blue-500"></i> Active catalog items
-              </p>
+              <div class="mt-3 flex items-center justify-between">
+                <p class="text-xs text-gray-400 flex items-center gap-1">
+                  <i class="fa-solid fa-layer-group text-blue-500"></i> Active catalog items
+                </p>
+                <button type="button" onclick="showSection('products'); openAddProductModal();" class="text-xs font-semibold text-brand-600 hover:text-brand-800">+ Add</button>
+              </div>
             </div>
 
             <!-- Pending Replacements -->
@@ -273,6 +284,10 @@
                 <p id="dashboard-distance-ref-label" class="text-xs text-gray-500 mt-0.5">Calculating distance from nearest delivery hub / store...</p>
               </div>
               <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="dashboard-rate-pill" onclick="showSection('locations')" title="Click to change delivery charge per km" class="px-3 py-1.5 bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 rounded-xl text-xs font-bold transition flex items-center gap-1.5">
+                  <i class="fa-solid fa-indian-rupee-sign"></i>
+                  <span id="dashboard-rate-pill-text">₹7 / 1.5 km</span>
+                </button>
                 <select id="distance-ref-select" aria-label="Distance Reference Point" onchange="changeDistanceReference(this.value)" class="px-3 py-1.5 border border-gray-300 rounded-xl text-xs font-medium bg-white focus:ring-2 focus:ring-brand-500 focus:outline-none">
                   <option value="AUTO">Auto (Nearest Delivery Hub / Store)</option>
                   <option value="ADMIN_GPS">My Current GPS (Admin)</option>
@@ -566,6 +581,61 @@
 )</pre>
           </div>
 
+          <!-- Delivery Charge Per KM Settings Card -->
+          <div class="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              <div>
+                <h3 class="text-base font-bold text-gray-800 flex items-center gap-2">
+                  <i class="fa-solid fa-indian-rupee-sign text-brand-600"></i> Delivery Charge Settings (Per KM)
+                </h3>
+                <p class="text-xs text-gray-500 mt-1">Admin yahan se delivery charge (₹) aur distance slab (km) apne according set kar sakta hai. Yeh rate turant app ke Cart, Checkout aur Admin dashboard me apply ho jayega.</p>
+              </div>
+              <div id="delivery-rate-preview" class="px-3.5 py-2 rounded-xl bg-brand-50 border border-brand-100 text-xs font-semibold text-brand-700 shrink-0">
+                Current Rate: ₹7 per 1.5 km
+              </div>
+            </div>
+
+            <form id="delivery-rate-form" onsubmit="saveDeliveryRateConfig(event)" class="mt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 items-end">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Delivery Charge (₹) *</label>
+                <input type="number" id="cfg-delivery-charge" min="0" step="0.5" value="7" required oninput="updateDeliveryRatePreview()" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm font-bold text-gray-900 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Per Distance (km) *</label>
+                <input type="number" id="cfg-delivery-step-km" min="0.1" step="0.1" value="1.5" required oninput="updateDeliveryRatePreview()" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm font-bold text-emerald-700 focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div class="flex flex-wrap gap-1.5 pb-0.5">
+                <button type="button" onclick="applyDeliveryPreset(1)" class="px-2.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition">Per 1 km</button>
+                <button type="button" onclick="applyDeliveryPreset(1.5)" class="px-2.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition">Per 1.5 km</button>
+                <button type="button" onclick="applyDeliveryPreset(2)" class="px-2.5 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-semibold rounded-xl transition">Per 2 km</button>
+              </div>
+              <button type="submit" id="btn-save-delivery-rate" class="w-full py-2.5 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl text-sm transition shadow-md flex items-center justify-center gap-2">
+                <i class="fa-solid fa-floppy-disk"></i> Save Delivery Charge
+              </button>
+            </form>
+
+            <!-- First Order Free Delivery Toggle -->
+            <div class="mt-4 pt-4 border-t border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0 mt-0.5">
+                  <i class="fa-solid fa-gift"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-bold text-gray-800">First Order Free Delivery (New Users)</span>
+                    <span id="cfg-first-order-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 uppercase">OFF</span>
+                  </div>
+                  <p class="text-xs text-gray-500 mt-0.5">ON karne par har naye user ke pehle order par delivery charge bilkul FREE (₹0) ho jayega.</p>
+                </div>
+              </div>
+              <label class="relative inline-flex items-center cursor-pointer shrink-0 select-none">
+                <input type="checkbox" id="cfg-free-first-order" onchange="toggleFreeFirstOrder(this.checked)" class="sr-only peer">
+                <span class="block w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-emerald-300 rounded-full peer peer-checked:after:translate-x-5 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></span>
+                <span id="cfg-first-order-toggle-text" class="ml-2.5 text-xs font-bold text-gray-600 min-w-[26px]">OFF</span>
+              </label>
+            </div>
+          </div>
+
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div class="bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4 h-fit">
               <div>
@@ -700,6 +770,44 @@
               </button>
             </div>
           </div>
+
+          <div class="max-w-2xl bg-white p-6 rounded-2xl border border-gray-200/80 shadow-sm space-y-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <h3 class="text-lg font-bold text-gray-800">UP Mart Legal &amp; Support URLs (app_config)</h3>
+                <p class="text-xs text-gray-500">Play Store &amp; app screens (Login, Settings, Profile) open these URLs. Keep UP Mart URLs here — never Lite Basket URLs.</p>
+              </div>
+              <span id="cfg-legal-warning" class="hidden px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold shrink-0">Update Legacy URL</span>
+            </div>
+
+            <form onsubmit="saveAppConfig(event)" class="space-y-3">
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Privacy Policy URL</label>
+                <input type="url" id="cfg-privacy-url" placeholder="https://upmart-app.netlify.app/privacy.html" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Terms &amp; Conditions URL</label>
+                <input type="url" id="cfg-terms-url" placeholder="https://upmart-app.netlify.app/terms.html" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">About App URL</label>
+                <input type="url" id="cfg-about-url" placeholder="https://upmart-app.netlify.app/about.html" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Support Email</label>
+                  <input type="email" id="cfg-support-email" placeholder="support@upmart.com" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-gray-700 uppercase mb-1">Support Phone</label>
+                  <input type="text" id="cfg-support-phone" placeholder="9696325847" class="w-full px-3.5 py-2 border border-gray-300 rounded-xl text-sm focus:ring-2 focus:ring-brand-500 focus:outline-none">
+                </div>
+              </div>
+              <button type="submit" id="btn-save-app-config" class="px-5 py-2 bg-red-600 text-white font-medium rounded-xl text-sm hover:bg-red-700 transition">
+                Save UP Mart Legal &amp; Support Config
+              </button>
+            </form>
+          </div>
         </section>
 
       </main>
@@ -763,41 +871,58 @@
             <select id="p-category" required onchange="onCategorySelectChange()" aria-label="Select Category" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500 bg-white">
               <option value="">-- Select Category --</option>
             </select>
+            <input type="text" id="p-category-custom" placeholder="Enter new category name..." class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500 mt-2 hidden">
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Sub Category</label>
-            <select id="p-subcategory" aria-label="Select Sub Category" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500 bg-white">
+            <select id="p-subcategory" onchange="onSubCategorySelectChange()" aria-label="Select Sub Category" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500 bg-white">
               <option value="">-- Select Sub Category --</option>
             </select>
+            <input type="text" id="p-subcategory-custom" placeholder="Enter new sub category name..." class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500 mt-2 hidden">
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Selling Price (₹) *</label>
-            <input type="number" step="0.01" id="p-selling-price" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+            <input type="number" step="0.01" min="0" id="p-selling-price" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">MRP Price (₹) *</label>
-            <input type="number" step="0.01" id="p-mrp" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+            <input type="number" step="0.01" min="0" id="p-mrp" required class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Stock Quantity *</label>
-            <input type="number" id="p-stock" required value="10" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+            <input type="number" min="0" id="p-stock" required value="10" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
           </div>
           <div>
             <label class="block text-xs font-semibold text-gray-700 mb-1">Size / Variant</label>
             <input type="text" id="p-size" placeholder="e.g. 500g, XL, 1 Piece" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
           </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-700 mb-1">Rating (1.0 - 5.0)</label>
+            <input type="number" step="0.1" min="1" max="5" id="p-rating" value="4.5" class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+          </div>
+          <div class="flex items-end pb-1">
+            <label class="flex items-center gap-2.5 cursor-pointer select-none bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 w-full">
+              <input type="checkbox" id="p-delivery-charge" checked class="w-4 h-4 text-brand-600 rounded focus:ring-brand-500">
+              <span id="p-delivery-charge-label" class="text-xs font-semibold text-gray-700">Apply Delivery Charge (₹7 / 1.5 km)</span>
+            </label>
+          </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-gray-700 mb-1">Main Image URL *</label>
-          <input type="url" id="p-image1" required placeholder="https://..." class="w-full px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+          <div class="flex items-center gap-3">
+            <input type="text" id="p-image1" required oninput="updateProductImagePreview()" placeholder="https://..." class="flex-1 px-3 py-2 border rounded-xl focus:ring-2 focus:ring-brand-500">
+            <img id="p-image1-preview" src="https://via.placeholder.com/48?text=Img" alt="Preview" class="w-11 h-11 rounded-xl border object-cover bg-gray-50 shrink-0">
+          </div>
         </div>
 
         <div>
           <label class="block text-xs font-semibold text-gray-700 mb-1">Additional Image URLs (Optional)</label>
-          <div class="grid grid-cols-2 gap-2">
-            <input type="url" id="p-image2" placeholder="Image 2 URL" class="px-3 py-2 border rounded-xl text-xs">
-            <input type="url" id="p-image3" placeholder="Image 3 URL" class="px-3 py-2 border rounded-xl text-xs">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input type="text" id="p-image2" placeholder="Image 2 URL" class="px-3 py-2 border rounded-xl text-xs">
+            <input type="text" id="p-image3" placeholder="Image 3 URL" class="px-3 py-2 border rounded-xl text-xs">
+            <input type="text" id="p-image4" placeholder="Image 4 URL" class="px-3 py-2 border rounded-xl text-xs">
+            <input type="text" id="p-image5" placeholder="Image 5 URL" class="px-3 py-2 border rounded-xl text-xs">
           </div>
         </div>
 
@@ -813,7 +938,7 @@
 
         <div class="pt-3 border-t flex justify-end gap-3">
           <button type="button" onclick="closeModal('modal-product')" class="px-4 py-2 border rounded-xl text-gray-700 hover:bg-gray-50">Cancel</button>
-          <button type="submit" class="px-5 py-2 bg-brand-600 text-white rounded-xl font-semibold hover:bg-brand-700">Save Product</button>
+          <button type="submit" id="btn-save-product" class="px-5 py-2 bg-brand-600 text-white rounded-xl font-semibold hover:bg-brand-700 disabled:opacity-60">Save Product</button>
         </div>
       </form>
     </div>
@@ -1007,6 +1132,7 @@
     let supabaseClient = null;
 
     const USER_LOCATION_UID = '__USER_LOCATION__';
+    const DELIVERY_RATE_CONFIG_UID = '__DELIVERY_RATE_CONFIG__';
     let ordersData = [];
     let productsData = [];
     let categoriesData = [];
@@ -1017,6 +1143,7 @@
     let locationsData = [];
     let userLiveLocations = {};
     let storeDeliveryConfig = null;
+    let deliveryRateFallback = null;
     let adminCurrentCoords = safeJsonParse(safeStorageGet('admin_current_coords', 'null'), null);
     let distanceRefMode = safeStorageGet('admin_distance_ref_mode', 'AUTO');
     let userGeoCache = safeJsonParse(safeStorageGet('upmart_user_geo_cache', '{}'), {});
@@ -1103,6 +1230,7 @@
         fetchUsers(),
         fetchServiceableLocations(),
         fetchStoreDeliveryConfig(),
+        fetchAppConfig(),
         fetchUserLiveLocations()
       ]);
 
@@ -1214,6 +1342,115 @@
       select.innerHTML = html;
     }
 
+    function formatRateNum(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return '0';
+      return Number.isInteger(n) ? String(n) : String(Number(n.toFixed(2)));
+    }
+
+    function getDeliveryRateConfig() {
+      let charge = 7;
+      let stepKm = 1.5;
+      let freeFirstOrder = false;
+
+      if (storeDeliveryConfig && storeDeliveryConfig.per_km_charge !== undefined && storeDeliveryConfig.per_km_charge !== null) {
+        const parsedCharge = Number(storeDeliveryConfig.per_km_charge);
+        if (Number.isFinite(parsedCharge) && parsedCharge >= 0) charge = parsedCharge;
+      } else if (deliveryRateFallback && deliveryRateFallback.per_km_charge !== undefined && deliveryRateFallback.per_km_charge !== null) {
+        const parsedCharge = Number(deliveryRateFallback.per_km_charge);
+        if (Number.isFinite(parsedCharge) && parsedCharge >= 0) charge = parsedCharge;
+      }
+
+      if (storeDeliveryConfig && storeDeliveryConfig.step_km !== undefined && storeDeliveryConfig.step_km !== null) {
+        const parsedStep = Number(storeDeliveryConfig.step_km);
+        if (Number.isFinite(parsedStep) && parsedStep > 0) stepKm = parsedStep;
+      } else if (deliveryRateFallback && deliveryRateFallback.step_km !== undefined && deliveryRateFallback.step_km !== null) {
+        const parsedStep = Number(deliveryRateFallback.step_km);
+        if (Number.isFinite(parsedStep) && parsedStep > 0) stepKm = parsedStep;
+      }
+
+      if (storeDeliveryConfig && storeDeliveryConfig.free_first_order !== undefined && storeDeliveryConfig.free_first_order !== null) {
+        freeFirstOrder = Boolean(storeDeliveryConfig.free_first_order);
+      } else if (deliveryRateFallback && deliveryRateFallback.free_first_order !== undefined && deliveryRateFallback.free_first_order !== null) {
+        freeFirstOrder = Boolean(deliveryRateFallback.free_first_order);
+      }
+
+      return { charge, stepKm, freeFirstOrder };
+    }
+
+    function updateDeliveryRatePreview() {
+      const previewEl = document.getElementById('delivery-rate-preview');
+      const chargeInput = document.getElementById('cfg-delivery-charge');
+      const stepInput = document.getElementById('cfg-delivery-step-km');
+      if (!previewEl || !chargeInput || !stepInput) return;
+
+      const charge = Number(chargeInput.value);
+      const stepKm = Number(stepInput.value);
+      if (!Number.isFinite(charge) || charge < 0 || !Number.isFinite(stepKm) || stepKm <= 0) {
+        previewEl.innerText = 'Valid charge (₹ >= 0) aur distance (> 0 km) enter karein';
+        return;
+      }
+      if (charge === 0) {
+        previewEl.innerText = 'Free Delivery active (₹0)';
+        return;
+      }
+      const c1 = Math.round(Math.max(1, Math.ceil(1 / stepKm)) * charge);
+      const c2 = Math.round(Math.max(1, Math.ceil(2 / stepKm)) * charge);
+      const c3 = Math.round(Math.max(1, Math.ceil(3 / stepKm)) * charge);
+      previewEl.innerText = `₹${formatRateNum(charge)} / ${formatRateNum(stepKm)} km  •  1km=₹${c1}, 2km=₹${c2}, 3km=₹${c3}`;
+    }
+
+    function applyDeliveryPreset(stepKm) {
+      const stepInput = document.getElementById('cfg-delivery-step-km');
+      if (stepInput) {
+        stepInput.value = stepKm;
+        updateDeliveryRatePreview();
+      }
+    }
+
+    function updateFirstOrderToggleUi(enabled) {
+      const toggle = document.getElementById('cfg-free-first-order');
+      const badge = document.getElementById('cfg-first-order-badge');
+      const toggleTxt = document.getElementById('cfg-first-order-toggle-text');
+      if (toggle) toggle.checked = Boolean(enabled);
+      if (badge) {
+        badge.innerText = enabled ? 'ON' : 'OFF';
+        badge.className = enabled
+          ? 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 uppercase'
+          : 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600 uppercase';
+      }
+      if (toggleTxt) {
+        toggleTxt.innerText = enabled ? 'ON' : 'OFF';
+        toggleTxt.className = enabled
+          ? 'ml-2.5 text-xs font-bold text-emerald-700 min-w-[26px]'
+          : 'ml-2.5 text-xs font-bold text-gray-600 min-w-[26px]';
+      }
+    }
+
+    function syncDeliveryRateUi() {
+      const { charge, stepKm, freeFirstOrder } = getDeliveryRateConfig();
+      const chargeInput = document.getElementById('cfg-delivery-charge');
+      const stepInput = document.getElementById('cfg-delivery-step-km');
+      if (chargeInput) chargeInput.value = formatRateNum(charge);
+      if (stepInput) stepInput.value = formatRateNum(stepKm);
+
+      updateFirstOrderToggleUi(freeFirstOrder);
+
+      let rateText = charge <= 0 ? 'Free Delivery' : `₹${formatRateNum(charge)} / ${formatRateNum(stepKm)} km`;
+      if (freeFirstOrder) rateText += ' • 1st Order Free';
+      const pillText = document.getElementById('dashboard-rate-pill-text');
+      if (pillText) pillText.innerText = rateText;
+
+      const prodLabel = document.getElementById('p-delivery-charge-label');
+      if (prodLabel) {
+        prodLabel.innerText = charge <= 0
+          ? 'Apply Delivery Charge (Free Delivery)'
+          : `Apply Delivery Charge (₹${formatRateNum(charge)} / ${formatRateNum(stepKm)} km)`;
+      }
+
+      updateDeliveryRatePreview();
+    }
+
     async function fetchStoreDeliveryConfig() {
       try {
         const { data, error } = await supabaseClient.from('store_delivery_config').select('*').limit(1);
@@ -1221,6 +1458,172 @@
         storeDeliveryConfig = (data && data.length > 0) ? data[0] : null;
       } catch (e) {
         console.error("Fetch Store Config Error:", e);
+      }
+
+      const missingExtraCols = !storeDeliveryConfig
+        || storeDeliveryConfig.step_km === undefined || storeDeliveryConfig.step_km === null
+        || storeDeliveryConfig.free_first_order === undefined || storeDeliveryConfig.free_first_order === null;
+
+      if (missingExtraCols) {
+        try {
+          const { data: fbRows, error: fbErr } = await supabaseClient
+            .from('notifications')
+            .select('id, message, created_at')
+            .eq('user_id', DELIVERY_RATE_CONFIG_UID)
+            .order('created_at', { ascending: false })
+            .limit(1);
+          if (!fbErr && fbRows && fbRows.length > 0 && fbRows[0].message) {
+            deliveryRateFallback = JSON.parse(fbRows[0].message);
+            deliveryRateFallback._notifId = fbRows[0].id;
+          }
+        } catch (fbCatch) {
+          console.warn("Delivery rate fallback read notice:", fbCatch);
+        }
+      }
+
+      syncDeliveryRateUi();
+    }
+
+    async function toggleFreeFirstOrder(enabled) {
+      updateFirstOrderToggleUi(enabled);
+      await saveDeliveryRateConfig(null, true);
+    }
+
+    async function saveDeliveryRateConfig(event, fromToggle = false) {
+      if (event) event.preventDefault();
+      const { charge: currentCharge, stepKm: currentStep } = getDeliveryRateConfig();
+      const chargeInputVal = parseFloat(document.getElementById('cfg-delivery-charge')?.value);
+      const stepInputVal = parseFloat(document.getElementById('cfg-delivery-step-km')?.value);
+      const charge = Number.isFinite(chargeInputVal) && chargeInputVal >= 0 ? chargeInputVal : currentCharge;
+      const stepKm = Number.isFinite(stepInputVal) && stepInputVal > 0 ? stepInputVal : currentStep;
+      const freeFirstOrder = Boolean(document.getElementById('cfg-free-first-order')?.checked);
+      const btn = document.getElementById('btn-save-delivery-rate');
+
+      if (!fromToggle) {
+        if (!Number.isFinite(charge) || charge < 0) {
+          showToast("Valid delivery charge (₹0 ya usse zyada) enter karein.", "warning");
+          return;
+        }
+        if (!Number.isFinite(stepKm) || stepKm <= 0) {
+          showToast("Valid distance slab (0 se bada km) enter karein.", "warning");
+          return;
+        }
+      }
+
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving...';
+      }
+
+      try {
+        const activeHub = (locationsData || []).find(l => l.is_active !== false && hasValidCoords(l.latitude, l.longitude));
+        const defaultLat = (storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude))
+          ? Number(storeDeliveryConfig.latitude)
+          : (activeHub ? Number(activeHub.latitude) : 26.8467);
+        const defaultLng = (storeDeliveryConfig && hasValidCoords(storeDeliveryConfig.latitude, storeDeliveryConfig.longitude))
+          ? Number(storeDeliveryConfig.longitude)
+          : (activeHub ? Number(activeHub.longitude) : 80.9462);
+
+        let savedConfig = null;
+        let savedFullColumns = false;
+
+        if (storeDeliveryConfig && storeDeliveryConfig.id !== undefined && storeDeliveryConfig.id !== null) {
+          const { data, error } = await supabaseClient
+            .from('store_delivery_config')
+            .update({ per_km_charge: charge, step_km: stepKm, free_first_order: freeFirstOrder })
+            .eq('id', storeDeliveryConfig.id);
+          if (!error) {
+            savedConfig = (data && data.length > 0) ? data[0] : { ...storeDeliveryConfig, per_km_charge: charge, step_km: stepKm, free_first_order: freeFirstOrder };
+            savedFullColumns = true;
+          } else {
+            const { data: retryData, error: retryErr } = await supabaseClient
+              .from('store_delivery_config')
+              .update({ per_km_charge: charge })
+              .eq('id', storeDeliveryConfig.id);
+            if (retryErr) throw retryErr;
+            savedConfig = (retryData && retryData.length > 0) ? retryData[0] : { ...storeDeliveryConfig, per_km_charge: charge };
+          }
+        } else {
+          const { data, error } = await supabaseClient
+            .from('store_delivery_config')
+            .insert([{ latitude: defaultLat, longitude: defaultLng, per_km_charge: charge, step_km: stepKm, free_first_order: freeFirstOrder }]);
+          if (!error) {
+            savedConfig = (data && data.length > 0) ? data[0] : { latitude: defaultLat, longitude: defaultLng, per_km_charge: charge, step_km: stepKm, free_first_order: freeFirstOrder };
+            savedFullColumns = true;
+          } else {
+            const { data: retryData, error: retryErr } = await supabaseClient
+              .from('store_delivery_config')
+              .insert([{ latitude: defaultLat, longitude: defaultLng, per_km_charge: charge }]);
+            if (retryErr) throw retryErr;
+            savedConfig = (retryData && retryData.length > 0) ? retryData[0] : { latitude: defaultLat, longitude: defaultLng, per_km_charge: charge };
+          }
+        }
+
+        const metaPayload = JSON.stringify({
+          per_km_charge: charge,
+          step_km: stepKm,
+          free_first_order: freeFirstOrder,
+          updated_at: new Date().toISOString()
+        });
+
+        if (!savedFullColumns) {
+          if (deliveryRateFallback && deliveryRateFallback._notifId) {
+            await supabaseClient
+              .from('notifications')
+              .update({ message: metaPayload, created_at: new Date().toISOString() })
+              .eq('id', deliveryRateFallback._notifId);
+          } else {
+            const { data: fbIns } = await supabaseClient
+              .from('notifications')
+              .insert([{
+                user_id: DELIVERY_RATE_CONFIG_UID,
+                title: 'Delivery Rate Config',
+                message: metaPayload,
+                order_id: 'RATE',
+                is_read: true,
+                created_at: new Date().toISOString()
+              }]);
+            if (fbIns && fbIns.length > 0) {
+              deliveryRateFallback = { per_km_charge: charge, step_km: stepKm, free_first_order: freeFirstOrder, _notifId: fbIns[0].id };
+            }
+          }
+        }
+
+        storeDeliveryConfig = savedConfig;
+        deliveryRateFallback = {
+          ...(deliveryRateFallback || {}),
+          per_km_charge: charge,
+          step_km: stepKm,
+          free_first_order: freeFirstOrder
+        };
+
+        syncDeliveryRateUi();
+        renderUserDistancesDashboard();
+        renderUsersTable();
+        renderRecentOrders();
+        renderOrdersTable();
+
+        if (fromToggle) {
+          showToast(
+            freeFirstOrder
+              ? 'First Order Free Delivery ON! Naye users ke pehle order par delivery FREE rahegi.'
+              : 'First Order Free Delivery OFF! Normal delivery charge apply hoga.',
+            'success'
+          );
+        } else {
+          const msg = charge <= 0
+            ? 'Delivery charge set to FREE (₹0)!'
+            : `Delivery charge updated: ₹${formatRateNum(charge)} per ${formatRateNum(stepKm)} km`;
+          showToast(msg, "success");
+        }
+      } catch (e) {
+        console.error("Save Delivery Rate Error:", e);
+        showToast("Delivery settings save nahi ho payi: " + (e && e.message ? e.message : 'Error'), "error");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> Save Delivery Charge';
+        }
       }
     }
 
@@ -1616,8 +2019,10 @@
     }
 
     function calcDeliveryChargeRs(km) {
-      if (!Number.isFinite(km) || km <= 0) return 7;
-      return Math.max(1, Math.ceil(km / 1.5)) * 7;
+      const { charge, stepKm } = getDeliveryRateConfig();
+      if (charge <= 0) return 0;
+      if (!Number.isFinite(km) || km <= 0) return Math.round(charge);
+      return Math.round(Math.max(1, Math.ceil(km / stepKm)) * charge);
     }
 
     function formatDistanceBadgeHtml(distInfo) {
@@ -1626,6 +2031,9 @@
       }
       const kmText = distInfo.km < 10 ? distInfo.km.toFixed(2) : distInfo.km.toFixed(1);
       const deliveryRs = calcDeliveryChargeRs(distInfo.km);
+      const { charge, stepKm } = getDeliveryRateConfig();
+      const rateHint = charge <= 0 ? 'Free Delivery' : `₹${formatRateNum(charge)} / ${formatRateNum(stepKm)} km`;
+      const deliveryLabel = deliveryRs <= 0 ? 'FREE' : `₹${deliveryRs}`;
       const within = distInfo.km <= (distInfo.radiusKm || 17);
       const badgeCls = within
         ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
@@ -1634,7 +2042,7 @@
         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${badgeCls}">
           <i class="fa-solid fa-location-arrow text-[10px]"></i> ${kmText} km
         </span>
-        <div class="text-[11px] text-gray-500 mt-0.5 font-medium">Delivery: ₹${deliveryRs} <span class="text-gray-400 font-normal">(₹7 / 1.5 km)</span></div>
+        <div class="text-[11px] text-gray-500 mt-0.5 font-medium">Delivery: ${deliveryLabel} <span class="text-gray-400 font-normal">(${rateHint})</span></div>
         <div class="text-[11px] text-gray-400">from ${escapeLocHtml(distInfo.refName)}</div>
       `;
     }
@@ -2073,18 +2481,45 @@
     }
 
     // Render Products Table
+    function getProductPkField(sampleRow) {
+      const row = sampleRow || (Array.isArray(productsData) && productsData.length > 0 ? productsData[0] : null);
+      if (row) {
+        if (Object.prototype.hasOwnProperty.call(row, 'PRODUCT_ID')) return 'PRODUCT_ID';
+        if (Object.prototype.hasOwnProperty.call(row, 'product_id')) return 'product_id';
+        if (Object.prototype.hasOwnProperty.call(row, 'id')) return 'id';
+      }
+      return 'PRODUCT_ID';
+    }
+
+    function getProductIdValue(p) {
+      if (!p) return '';
+      return p.PRODUCT_ID ?? p.product_id ?? p.id ?? '';
+    }
+
+    function updateProductImagePreview() {
+      const input = document.getElementById('p-image1');
+      const img = document.getElementById('p-image1-preview');
+      if (!input || !img) return;
+      const val = input.value.trim();
+      img.src = val || 'https://via.placeholder.com/48?text=Img';
+    }
+
+    // Render Products Table
     function renderProductsTable() {
       const tbody = document.getElementById('products-table-body');
+      if (!tbody) return;
       if (productsData.length === 0) {
         tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-gray-400">No products found.</td></tr>';
         return;
       }
 
       tbody.innerHTML = productsData.map(p => {
-        const pId = p.product_id || p.PRODUCT_ID || p.id;
+        const pId = String(getProductIdValue(p));
         const pName = p.product_name || p.name || 'Unnamed Product';
         const pImg = p.product_image || p.image || 'https://via.placeholder.com/40';
         const pCat = p.product_category || p.category || 'Uncategorized';
+        const pSubCat = p.product_sub_category || '';
+        const pBrand = p.product_brand || '';
         const rawSelling = parseFloat(p.product_selling_price || p.selling_price || 0);
         const rawPrice = parseFloat(p.product_price || p.price || 0);
         const pPrice = (rawSelling > 0 ? rawSelling : rawPrice).toFixed(2);
@@ -2092,20 +2527,26 @@
         const rawMainPrice = parseFloat(p.product_main_price || p.main_price || 0);
         const pMrp = (rawMrp > 0 ? rawMrp : (rawMainPrice > 0 ? rawMainPrice : parseFloat(pPrice))).toFixed(2);
         const pStock = parseInt(p.product_stock || p.stock || 0);
+        const delivFeeFlag = p.is_delivery_charge_applicable !== false;
+        const searchBlob = `${pName} ${pId} ${pBrand} ${pCat} ${pSubCat}`.toLowerCase();
 
         return `
-          <tr class="hover:bg-gray-50/80 transition">
+          <tr class="hover:bg-gray-50/80 transition" data-cat="${escapeLocHtml(pCat)}" data-search="${escapeLocHtml(searchBlob)}">
             <td class="p-4 flex items-center gap-3">
-              <img src="${pImg}" class="w-12 h-12 object-cover rounded-xl border bg-gray-50" alt="${pName}">
+              <img src="${escapeLocHtml(pImg)}" class="w-12 h-12 object-cover rounded-xl border bg-gray-50" alt="${escapeLocHtml(pName)}">
               <div>
-                <div class="font-bold text-gray-800 leading-tight">${pName}</div>
-                <div class="text-xs text-gray-400">ID: ${pId} | ${p.product_brand || ''}</div>
+                <div class="font-bold text-gray-800 leading-tight">${escapeLocHtml(pName)}</div>
+                <div class="text-xs text-gray-400">ID: ${escapeLocHtml(pId)}${pBrand ? ' | ' + escapeLocHtml(pBrand) : ''}</div>
               </div>
             </td>
-            <td class="p-4"><span class="px-2.5 py-1 bg-brand-50 text-brand-700 rounded-lg text-xs font-semibold">${pCat}</span></td>
+            <td class="p-4">
+              <span class="px-2.5 py-1 bg-brand-50 text-brand-700 rounded-lg text-xs font-semibold">${escapeLocHtml(pCat)}</span>
+              ${pSubCat ? `<div class="text-[11px] text-gray-400 mt-1">${escapeLocHtml(pSubCat)}</div>` : ''}
+            </td>
             <td class="p-4">
               <div class="font-bold text-gray-900">₹${pPrice}</div>
               <div class="text-xs text-gray-400 line-through">₹${pMrp}</div>
+              <div class="text-[10px] mt-0.5 ${delivFeeFlag ? 'text-gray-400' : 'text-emerald-600 font-semibold'}">${delivFeeFlag ? 'Std Delivery' : 'Free Delivery'}</div>
             </td>
             <td class="p-4">
               <span class="px-2.5 py-1 rounded-lg text-xs font-semibold ${pStock < 5 ? 'bg-red-50 text-red-600' : 'bg-emerald-50 text-emerald-600'}">
@@ -2113,35 +2554,36 @@
               </span>
             </td>
             <td class="p-4 text-xs font-semibold text-amber-500">
-              <i class="fa-solid fa-star"></i> ${p.product_rating || '4.5'}
+              <i class="fa-solid fa-star"></i> ${escapeLocHtml(p.product_rating || '4.5')}
             </td>
             <td class="p-4 text-center space-x-2">
-              <button onclick="editProduct('${pId}')" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit Product">
+              <button type="button" data-pid="${escapeLocHtml(pId)}" onclick="editProduct(this.dataset.pid)" class="p-1.5 text-blue-600 hover:bg-blue-50 rounded-lg" title="Edit Product">
                 <i class="fa-solid fa-pen-to-square"></i>
               </button>
-              <button onclick="deleteProduct('${pId}')" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Delete Product">
+              <button type="button" data-pid="${escapeLocHtml(pId)}" onclick="deleteProduct(this.dataset.pid)" class="p-1.5 text-red-500 hover:bg-red-50 rounded-lg" title="Delete Product">
                 <i class="fa-solid fa-trash-can"></i>
               </button>
             </td>
           </tr>
         `;
       }).join('');
+      filterProductsTable();
     }
 
     function filterProductsTable() {
-      const query = document.getElementById('search-products').value.toLowerCase();
-      const cat = document.getElementById('filter-product-category').value;
+      const searchEl = document.getElementById('search-products');
+      const catEl = document.getElementById('filter-product-category');
+      if (!searchEl || !catEl) return;
+      const query = searchEl.value.trim().toLowerCase();
+      const cat = catEl.value;
 
-      const rows = document.querySelectorAll('#products-table-body tr');
-      rows.forEach((row, idx) => {
-        if (!productsData[idx]) return;
-        const p = productsData[idx];
-        const pName = (p.product_name || p.name || '').toLowerCase();
-        const pBrand = (p.product_brand || '').toLowerCase();
-        const pCategory = p.product_category || p.category || '';
+      const rows = document.querySelectorAll('#products-table-body tr[data-cat]');
+      rows.forEach(row => {
+        const rowSearch = row.getAttribute('data-search') || '';
+        const rowCat = row.getAttribute('data-cat') || '';
 
-        const matchSearch = pName.includes(query) || pBrand.includes(query);
-        const matchCat = cat === 'ALL' || pCategory === cat;
+        const matchSearch = !query || rowSearch.includes(query);
+        const matchCat = cat === 'ALL' || rowCat === cat;
 
         if (matchSearch && matchCat) {
           row.classList.remove('hidden');
@@ -2159,13 +2601,17 @@
       ].filter(Boolean))];
 
       if (filterSelect) {
+        const prevFilter = filterSelect.value || 'ALL';
         filterSelect.innerHTML = '<option value="ALL">All Categories</option>' +
-          uniqueCats.map(c => `<option value="${c}">${c}</option>`).join('');
+          uniqueCats.map(c => `<option value="${escapeLocHtml(c)}">${escapeLocHtml(c)}</option>`).join('');
+        if (prevFilter && (prevFilter === 'ALL' || uniqueCats.includes(prevFilter))) {
+          filterSelect.value = prevFilter;
+        }
       }
 
       const subCatSelect = document.getElementById('subcat-parent-id');
       if (subCatSelect) {
-        subCatSelect.innerHTML = categoriesData.map(c => `<option value="${c.id}">${c.category_name}</option>`).join('');
+        subCatSelect.innerHTML = categoriesData.map(c => `<option value="${escapeLocHtml(c.id)}">${escapeLocHtml(c.category_name)}</option>`).join('');
       }
 
       populateProductCategorySpinner();
@@ -2183,8 +2629,9 @@
 
       let options = '<option value="">-- Select Category --</option>';
       catList.forEach(cName => {
-        options += `<option value="${cName}">${cName}</option>`;
+        options += `<option value="${escapeLocHtml(cName)}">${escapeLocHtml(cName)}</option>`;
       });
+      options += '<option value="__CUSTOM__">+ Enter Custom Category...</option>';
 
       pCatSelect.innerHTML = options;
       if (currentVal) {
@@ -2195,43 +2642,70 @@
 
     function onCategorySelectChange() {
       const pCatSelect = document.getElementById('p-category');
+      const pCatCustom = document.getElementById('p-category-custom');
       const pSubCatSelect = document.getElementById('p-subcategory');
+      const pSubCatCustom = document.getElementById('p-subcategory-custom');
       if (!pCatSelect || !pSubCatSelect) return;
 
       const selectedCatName = pCatSelect.value;
-      const currentSubVal = pSubCatSelect.value;
-
-      pSubCatSelect.innerHTML = '<option value="">-- Select Sub Category --</option>';
-
-      if (!selectedCatName) return;
-
-      const matchedCat = categoriesData.find(c =>
-        c.category_name && c.category_name.trim().toLowerCase() === selectedCatName.trim().toLowerCase()
-      );
-
-      let subList = [];
-      if (matchedCat) {
-        subList = subCategoriesData
-          .filter(s => String(s.category_id) === String(matchedCat.id))
-          .map(s => s.sub_category_name)
-          .filter(Boolean);
+      if (pCatCustom) {
+        if (selectedCatName === '__CUSTOM__') {
+          pCatCustom.classList.remove('hidden');
+          pCatCustom.required = true;
+        } else {
+          pCatCustom.classList.add('hidden');
+          pCatCustom.required = false;
+          pCatCustom.value = '';
+        }
       }
 
-      const productSubCats = productsData
-        .filter(p => (p.product_category || p.category || '').trim().toLowerCase() === selectedCatName.trim().toLowerCase())
-        .map(p => p.product_sub_category)
-        .filter(Boolean);
-
-      const combinedSubCats = [...new Set([...subList, ...productSubCats])];
-
+      const currentSubVal = pSubCatSelect.value;
       let subOptions = '<option value="">-- Select Sub Category --</option>';
-      combinedSubCats.forEach(sName => {
-        subOptions += `<option value="${sName}">${sName}</option>`;
-      });
 
+      if (selectedCatName && selectedCatName !== '__CUSTOM__') {
+        const matchedCat = categoriesData.find(c =>
+          c.category_name && c.category_name.trim().toLowerCase() === selectedCatName.trim().toLowerCase()
+        );
+
+        let subList = [];
+        if (matchedCat) {
+          subList = subCategoriesData
+            .filter(s => String(s.category_id) === String(matchedCat.id))
+            .map(s => s.sub_category_name)
+            .filter(Boolean);
+        }
+
+        const productSubCats = productsData
+          .filter(p => (p.product_category || p.category || '').trim().toLowerCase() === selectedCatName.trim().toLowerCase())
+          .map(p => p.product_sub_category)
+          .filter(Boolean);
+
+        const combinedSubCats = [...new Set([...subList, ...productSubCats])];
+        combinedSubCats.forEach(sName => {
+          subOptions += `<option value="${escapeLocHtml(sName)}">${escapeLocHtml(sName)}</option>`;
+        });
+      }
+
+      subOptions += '<option value="__CUSTOM__">+ Enter Custom Sub Category...</option>';
       pSubCatSelect.innerHTML = subOptions;
-      if (currentSubVal && combinedSubCats.includes(currentSubVal)) {
+      if (currentSubVal && currentSubVal !== '__CUSTOM__' && Array.from(pSubCatSelect.options).some(o => o.value === currentSubVal)) {
         pSubCatSelect.value = currentSubVal;
+      }
+      if (pSubCatCustom && pSubCatSelect.value !== '__CUSTOM__') {
+        pSubCatCustom.classList.add('hidden');
+        pSubCatCustom.value = '';
+      }
+    }
+
+    function onSubCategorySelectChange() {
+      const pSubCatSelect = document.getElementById('p-subcategory');
+      const pSubCatCustom = document.getElementById('p-subcategory-custom');
+      if (!pSubCatSelect || !pSubCatCustom) return;
+      if (pSubCatSelect.value === '__CUSTOM__') {
+        pSubCatCustom.classList.remove('hidden');
+      } else {
+        pSubCatCustom.classList.add('hidden');
+        pSubCatCustom.value = '';
       }
     }
 
@@ -2240,19 +2714,34 @@
       document.getElementById('modal-product-title').innerText = "Add New Product";
       document.getElementById('product-form').reset();
       document.getElementById('p-id').value = "";
+      document.getElementById('p-rating').value = "4.5";
+      document.getElementById('p-delivery-charge').checked = true;
+      const catCustom = document.getElementById('p-category-custom');
+      const subCustom = document.getElementById('p-subcategory-custom');
+      if (catCustom) { catCustom.classList.add('hidden'); catCustom.value = ''; catCustom.required = false; }
+      if (subCustom) { subCustom.classList.add('hidden'); subCustom.value = ''; }
       populateProductCategorySpinner();
-      document.getElementById('p-subcategory').innerHTML = '<option value="">-- Select Sub Category --</option>';
+      onCategorySelectChange();
+      updateProductImagePreview();
       openModal('modal-product');
     }
 
     function editProduct(productId) {
-      const p = productsData.find(item => String(item.product_id || item.PRODUCT_ID || item.id) === String(productId));
-      if (!p) return;
+      const p = productsData.find(item => String(getProductIdValue(item)) === String(productId));
+      if (!p) {
+        showToast("Product not found in local list. Refreshing...", "warning");
+        return;
+      }
 
       document.getElementById('modal-product-title').innerText = "Edit Product";
-      document.getElementById('p-id').value = p.product_id || p.PRODUCT_ID || p.id;
+      document.getElementById('p-id').value = getProductIdValue(p);
       document.getElementById('p-name').value = p.product_name || p.name || "";
       document.getElementById('p-brand').value = p.product_brand || "";
+
+      const catCustom = document.getElementById('p-category-custom');
+      const subCustom = document.getElementById('p-subcategory-custom');
+      if (catCustom) { catCustom.classList.add('hidden'); catCustom.value = ''; catCustom.required = false; }
+      if (subCustom) { subCustom.classList.add('hidden'); subCustom.value = ''; }
 
       populateProductCategorySpinner();
       const catVal = p.product_category || p.category || "";
@@ -2262,7 +2751,7 @@
         const opt = document.createElement('option');
         opt.value = catVal;
         opt.innerText = catVal;
-        pCatSelect.appendChild(opt);
+        pCatSelect.insertBefore(opt, pCatSelect.lastElementChild);
       }
       pCatSelect.value = catVal;
 
@@ -2273,9 +2762,10 @@
         const opt = document.createElement('option');
         opt.value = subCatVal;
         opt.innerText = subCatVal;
-        pSubCatSelect.appendChild(opt);
+        pSubCatSelect.insertBefore(opt, pSubCatSelect.lastElementChild);
       }
       pSubCatSelect.value = subCatVal;
+      onSubCategorySelectChange();
 
       const spVal = parseFloat(p.product_selling_price || p.selling_price || 0) > 0 ? (p.product_selling_price || p.selling_price) : (p.product_price || p.price || "");
       const mrpVal = parseFloat(p.product_mrp || p.mrp || 0) > 0 ? (p.product_mrp || p.mrp) : (p.product_main_price || p.main_price || "");
@@ -2283,68 +2773,138 @@
       document.getElementById('p-mrp').value = mrpVal;
       document.getElementById('p-stock').value = p.product_stock || p.stock || 10;
       document.getElementById('p-size').value = p.product_size || "";
+      document.getElementById('p-rating').value = p.product_rating || "4.5";
+      document.getElementById('p-delivery-charge').checked = p.is_delivery_charge_applicable !== false;
       document.getElementById('p-image1').value = p.product_image || p.image || "";
       document.getElementById('p-image2').value = p.product_image2 || "";
       document.getElementById('p-image3').value = p.product_image3 || "";
+      document.getElementById('p-image4').value = p.product_image4 || "";
+      document.getElementById('p-image5').value = p.product_image5 || "";
       document.getElementById('p-short-desc').value = p.product_short_description || "";
       document.getElementById('p-desc').value = p.product_description || "";
+      updateProductImagePreview();
 
       openModal('modal-product');
     }
 
     async function saveProduct(e) {
       e.preventDefault();
-      const pId = document.getElementById('p-id').value;
+      const pId = document.getElementById('p-id').value.trim();
+      const saveBtn = document.getElementById('btn-save-product');
+
+      const rawCat = document.getElementById('p-category').value;
+      const catVal = rawCat === '__CUSTOM__'
+        ? document.getElementById('p-category-custom').value.trim()
+        : rawCat.trim();
+      if (!catVal) {
+        showToast("Please select or enter a Category.", "warning");
+        return;
+      }
+
+      const rawSubCat = document.getElementById('p-subcategory').value;
+      const subCatVal = rawSubCat === '__CUSTOM__'
+        ? document.getElementById('p-subcategory-custom').value.trim()
+        : rawSubCat.trim();
+
+      const sellingVal = String(document.getElementById('p-selling-price').value || '0').trim();
+      const mrpVal = String(document.getElementById('p-mrp').value || sellingVal).trim();
+      const img1Val = document.getElementById('p-image1').value.trim();
+      if (!img1Val) {
+        showToast("Main Image URL is required.", "warning");
+        return;
+      }
 
       const payload = {
-        product_name: document.getElementById('p-name').value,
-        product_brand: document.getElementById('p-brand').value,
-        product_category: document.getElementById('p-category').value,
-        product_sub_category: document.getElementById('p-subcategory').value,
-        product_selling_price: document.getElementById('p-selling-price').value,
-        product_mrp: document.getElementById('p-mrp').value,
-        product_price: document.getElementById('p-selling-price').value,
-        product_stock: document.getElementById('p-stock').value,
-        product_size: document.getElementById('p-size').value,
-        product_image: document.getElementById('p-image1').value,
-        product_image2: document.getElementById('p-image2').value,
-        product_image3: document.getElementById('p-image3').value,
-        product_short_description: document.getElementById('p-short-desc').value,
-        product_description: document.getElementById('p-desc').value
+        product_name: document.getElementById('p-name').value.trim(),
+        product_brand: document.getElementById('p-brand').value.trim(),
+        product_category: catVal,
+        product_sub_category: subCatVal,
+        product_selling_price: sellingVal,
+        product_mrp: mrpVal,
+        product_main_price: mrpVal,
+        product_price: sellingVal,
+        product_stock: String(document.getElementById('p-stock').value || '0').trim(),
+        product_size: document.getElementById('p-size').value.trim(),
+        product_rating: String(document.getElementById('p-rating').value || '4.5').trim(),
+        is_delivery_charge_applicable: document.getElementById('p-delivery-charge').checked,
+        product_image: img1Val,
+        product_image2: document.getElementById('p-image2').value.trim() || null,
+        product_image3: document.getElementById('p-image3').value.trim() || null,
+        product_image4: document.getElementById('p-image4').value.trim() || null,
+        product_image5: document.getElementById('p-image5').value.trim() || null,
+        product_short_description: document.getElementById('p-short-desc').value.trim(),
+        product_description: document.getElementById('p-desc').value.trim()
       };
+
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerText = pId ? "Updating..." : "Saving...";
+      }
 
       try {
         if (pId) {
-          // Update
-          const { error } = await supabaseClient.from('Product').update(payload).or(`product_id.eq.${pId},PRODUCT_ID.eq.${pId}`);
+          const existing = productsData.find(item => String(getProductIdValue(item)) === String(pId));
+          const pkCol = getProductPkField(existing);
+          const { data, error } = await supabaseClient
+            .from('Product')
+            .update(payload)
+            .eq(pkCol, pId)
+            .select();
           if (error) throw error;
+          if (!data || data.length === 0) {
+            throw new Error("Product not found or permission blocked (0 rows updated).");
+          }
           showToast("Product updated successfully!", "success");
         } else {
-          // Insert
-          payload.product_id = "PROD_" + Date.now();
-          const { error } = await supabaseClient.from('Product').insert([payload]);
+          const pkCol = getProductPkField();
+          const newId = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
+            ? crypto.randomUUID()
+            : ("PROD_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7));
+          payload[pkCol] = newId;
+          const { data, error } = await supabaseClient
+            .from('Product')
+            .insert([payload])
+            .select();
           if (error) throw error;
-          showToast("Product created successfully!", "success");
+          if (!data || data.length === 0) {
+            throw new Error("Product insert did not return a row (check RLS policy).");
+          }
+          showToast("Product added successfully!", "success");
         }
 
         closeModal('modal-product');
-        loadAllData();
+        await loadAllData();
       } catch (e) {
         console.error(e);
-        showToast("Error saving product: " + e.message, "error");
+        showToast("Error saving product: " + (e.message || e), "error");
+      } finally {
+        if (saveBtn) {
+          saveBtn.disabled = false;
+          saveBtn.innerText = "Save Product";
+        }
       }
     }
 
     async function deleteProduct(productId) {
+      if (!productId) return;
       if (!confirm("Are you sure you want to delete this product?")) return;
       try {
-        const { error } = await supabaseClient.from('Product').delete().or(`product_id.eq.${productId},PRODUCT_ID.eq.${productId}`);
+        const existing = productsData.find(item => String(getProductIdValue(item)) === String(productId));
+        const pkCol = getProductPkField(existing);
+        const { data, error } = await supabaseClient
+          .from('Product')
+          .delete()
+          .eq(pkCol, productId)
+          .select();
         if (error) throw error;
-        showToast("Product deleted", "info");
-        loadAllData();
+        if (!data || data.length === 0) {
+          throw new Error("Product not found or permission blocked.");
+        }
+        showToast("Product deleted successfully!", "info");
+        await loadAllData();
       } catch (e) {
         console.error(e);
-        showToast("Failed to delete product", "error");
+        showToast("Failed to delete product: " + (e.message || e), "error");
       }
     }
 
@@ -2951,6 +3511,70 @@
       showToast("Supabase credentials updated!", "success");
     }
 
+    let appConfigRowId = null;
+
+    async function fetchAppConfig() {
+      try {
+        const { data, error } = await supabaseClient.from('app_config').select('*').limit(1);
+        if (error) throw error;
+        const row = (data && data.length > 0) ? data[0] : null;
+        appConfigRowId = row ? row.id : null;
+
+        const pUrl = (row && row.privacy_policy_url) ? row.privacy_policy_url : '';
+        const tUrl = (row && row.terms_conditions_url) ? row.terms_conditions_url : '';
+        const aUrl = (row && row.about_url) ? row.about_url : '';
+        const cEmail = (row && row.contact_email) ? row.contact_email : 'support@upmart.com';
+        const cPhone = (row && row.contact_number) ? row.contact_number : '';
+
+        const elP = document.getElementById('cfg-privacy-url');
+        const elT = document.getElementById('cfg-terms-url');
+        const elA = document.getElementById('cfg-about-url');
+        const elE = document.getElementById('cfg-support-email');
+        const elPh = document.getElementById('cfg-support-phone');
+        if (elP) elP.value = pUrl;
+        if (elT) elT.value = tUrl;
+        if (elA) elA.value = aUrl;
+        if (elE) elE.value = cEmail;
+        if (elPh) elPh.value = cPhone;
+
+        const hasLegacy = [pUrl, tUrl, aUrl].some(u => /light|lite/i.test(u || ''));
+        const badge = document.getElementById('cfg-legal-warning');
+        if (badge) badge.classList.toggle('hidden', !hasLegacy);
+      } catch (e) {
+        console.warn("Fetch App Config Notice:", e);
+      }
+    }
+
+    async function saveAppConfig(event) {
+      if (event) event.preventDefault();
+      const payload = {
+        privacy_policy_url: (document.getElementById('cfg-privacy-url')?.value || '').trim(),
+        terms_conditions_url: (document.getElementById('cfg-terms-url')?.value || '').trim(),
+        about_url: (document.getElementById('cfg-about-url')?.value || '').trim(),
+        contact_email: (document.getElementById('cfg-support-email')?.value || '').trim(),
+        contact_number: (document.getElementById('cfg-support-phone')?.value || '').trim(),
+        updated_at: new Date().toISOString()
+      };
+      const btn = document.getElementById('btn-save-app-config');
+      if (btn) { btn.disabled = true; btn.innerText = 'Saving...'; }
+      try {
+        if (appConfigRowId !== null && appConfigRowId !== undefined) {
+          const { error } = await supabaseClient.from('app_config').update(payload).eq('id', appConfigRowId);
+          if (error) throw error;
+        } else {
+          const { data, error } = await supabaseClient.from('app_config').insert([payload]);
+          if (error) throw error;
+          if (data && data.length > 0) appConfigRowId = data[0].id;
+        }
+        await fetchAppConfig();
+        showToast("UP Mart legal & support URLs saved!", "success");
+      } catch (err) {
+        showToast("Failed to save app_config: " + (err.message || ""), "error");
+      } finally {
+        if (btn) { btn.disabled = false; btn.innerText = 'Save UP Mart Legal & Support Config'; }
+      }
+    }
+
     // Export Orders to CSV
     function exportOrdersCSV() {
       if (ordersData.length === 0) {
@@ -2967,7 +3591,7 @@
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `LightShop_Orders_${new Date().toISOString().slice(0, 10)}.csv`;
+      a.download = `UPmart_Orders_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
     }
 

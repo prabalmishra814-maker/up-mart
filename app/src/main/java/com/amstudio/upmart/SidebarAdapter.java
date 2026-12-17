@@ -70,7 +70,8 @@ public class SidebarAdapter extends RecyclerView.Adapter<SidebarAdapter.ViewHold
         holder.icon.clearColorFilter();
 
         if (category.getId() == -1) {
-            holder.icon.setImageResource(R.drawable.ic_all_categories);
+            boolean isFoodAll = "All Food".equalsIgnoreCase(category.getCategoryName());
+            holder.icon.setImageResource(isFoodAll ? R.drawable.ic_fastfood : R.drawable.ic_all_categories);
             holder.icon.setColorFilter(ContextCompat.getColor(holder.itemView.getContext(), R.color.brand_red));
         } else {
             String imgUrl = category.getCategoryImage();

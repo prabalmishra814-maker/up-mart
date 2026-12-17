@@ -31,6 +31,7 @@ public class OrderModel {
     private int totalItemsCount = 1;
     private int totalSavings = 0;
     private String placedTimeText = "";
+    private String searchableProductNames = "";
 
     public OrderModel(String orderId, String orderNumber, String date, String productName, String price, int quantity, String status, String imageUrl, String customerName, String customerPhone, String fullAddress, double latitude, double longitude, String paymentMethod, String finalAmount, String replacementReason, String productSize, String productId) {
         this.orderId = orderId;
@@ -106,4 +107,13 @@ public class OrderModel {
 
     public String getPlacedTimeText() { return placedTimeText; }
     public void setPlacedTimeText(String placedTimeText) { this.placedTimeText = placedTimeText != null ? placedTimeText : ""; }
+
+    public String getSearchableProductNames() {
+        return searchableProductNames != null && !searchableProductNames.isEmpty()
+                ? searchableProductNames
+                : (productName != null ? productName : "");
+    }
+    public void setSearchableProductNames(String searchableProductNames) {
+        this.searchableProductNames = searchableProductNames != null ? searchableProductNames : "";
+    }
 }

@@ -9,11 +9,13 @@ import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.TextUtils;
 import android.text.TextWatcher;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -164,10 +166,19 @@ public class MyOrdersFragment extends Fragment implements OrdersAdapter.OnOrderC
             btnSearch.setOnClickListener(v -> {
                 if (searchCard.getVisibility() == View.VISIBLE) {
                     searchCard.setVisibility(View.GONE);
-                    if (etSearch != null) etSearch.setText("");
+                    if (etSearch != null) {
+                        etSearch.setText("");
+                        hideOrdersKeyboard();
+                    }
                 } else {
                     searchCard.setVisibility(View.VISIBLE);
-                    if (etSearch != null) etSearch.requestFocus();
+                    if (etSearch != null) {
+                        etSearch.requestFocus();
+                        if (getContext() != null) {
+                            InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+                            if (imm != null) imm.showSoftInput(etSearch, 0);
+                        }
+                    }
                 }
             });
         }
@@ -177,6 +188,7 @@ public class MyOrdersFragment extends Fragment implements OrdersAdapter.OnOrderC
             btnClearSearch.setOnClickListener(v -> {
                 if (etSearch != null) etSearch.setText("");
                 if (searchCard != null) searchCard.setVisibility(View.GONE);
+                hideOrdersKeyboard();
             });
         }
 
@@ -576,6 +588,7 @@ public class MyOrdersFragment extends Fragment implements OrdersAdapter.OnOrderC
                 groupedOrder.setTotalItemsCount(totalItemsCount);
                 groupedOrder.setTotalSavings(savings);
                 groupedOrder.setPlacedTimeText(placedTime);
+                groupedOrder.setSearchableProductNames(TextUtils.join(" ", productNames));
                 allOrders.add(groupedOrder);
             }
         } catch (Exception e) {
@@ -777,19 +790,73 @@ public class MyOrdersFragment extends Fragment implements OrdersAdapter.OnOrderC
             finalList = tabFiltered;
         } else {
             finalList = new ArrayList<>();
-            for (OrderModel order : tabFiltered) {
-                String ordNum = order.getOrderNumber() != null ? order.getOrderNumber().toLowerCase(Locale.ROOT) : "";
-                String ordId = order.getOrderId() != null ? order.getOrderId().toLowerCase(Locale.ROOT) : "";
-                String prodName = order.getProductName() != null ? order.getProductName().toLowerCase(Locale.ROOT) : "";
-                if (ordNum.contains(currentSearchQuery) || ordId.contains(currentSearchQuery) || prodName.contains(currentSearchQuery)) {
-                    finalList.add(order);
+            List<int[]> scoredIndices = new ArrayList<>();
+            for (int i = 0; i < tabFiltered.size(); i++) {
+                int score = computeOrderSearchScore(tabFiltered.get(i), currentSearchQuery);
+                if (score > 0) {
+                    scoredIndices.add(new int[]{i, score});
                 }
+            }
+            scoredIndices.sort((a, b) -> {
+                int cmp = Integer.compare(b[1], a[1]);
+                return cmp != 0 ? cmp : Integer.compare(a[0], b[0]);
+            });
+            for (int[] pair : scoredIndices) {
+                finalList.add(tabFiltered.get(pair[0]));
             }
         }
 
         adapter.updateData(finalList);
         if (layoutEmptyOrders != null) {
             layoutEmptyOrders.setVisibility(finalList.isEmpty() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private int computeOrderSearchScore(OrderModel order, String query) {
+        if (order == null || query == null || query.isEmpty()) return 0;
+        String prodNames = order.getSearchableProductNames().toLowerCase(Locale.ROOT);
+        String prodTitle = order.getProductName() != null ? order.getProductName().toLowerCase(Locale.ROOT) : "";
+        String ordNum = order.getOrderNumber() != null ? order.getOrderNumber().toLowerCase(Locale.ROOT) : "";
+        String ordId = order.getOrderId() != null ? order.getOrderId().toLowerCase(Locale.ROOT) : "";
+        String status = order.getStatus() != null ? order.getStatus().toLowerCase(Locale.ROOT) : "";
+        String customer = order.getCustomerName() != null ? order.getCustomerName().toLowerCase(Locale.ROOT) : "";
+        String address = order.getFullAddress() != null ? order.getFullAddress().toLowerCase(Locale.ROOT) : "";
+        String payment = order.getPaymentMethod() != null ? order.getPaymentMethod().toLowerCase(Locale.ROOT) : "";
+
+        if (prodTitle.startsWith(query) || ordNum.startsWith(query) || prodNames.startsWith(query)) {
+            return 1000;
+        }
+        for (String w : prodNames.split("[\\s,._\\-/()&+]+")) {
+            if (!w.isEmpty() && w.startsWith(query)) {
+                return 750;
+            }
+        }
+        if (prodNames.contains(query) || ordNum.contains(query) || ordId.contains(query)) {
+            return 500;
+        }
+        if (status.contains(query) || customer.contains(query) || address.contains(query) || payment.contains(query)) {
+            return 250;
+        }
+        String[] tokens = query.split("\\s+");
+        if (tokens.length > 1) {
+            String combined = prodNames + " " + ordNum + " " + ordId + " " + status + " " + customer + " " + address;
+            boolean allMatch = true;
+            for (String tok : tokens) {
+                if (!tok.isEmpty() && !combined.contains(tok)) {
+                    allMatch = false;
+                    break;
+                }
+            }
+            if (allMatch) return 300;
+        }
+        return 0;
+    }
+
+    private void hideOrdersKeyboard() {
+        if (!isAdded() || getContext() == null || etSearch == null) return;
+        InputMethodManager imm = (InputMethodManager) getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (imm != null) {
+            imm.hideSoftInputFromWindow(etSearch.getWindowToken(), 0);
         }
     }
 }

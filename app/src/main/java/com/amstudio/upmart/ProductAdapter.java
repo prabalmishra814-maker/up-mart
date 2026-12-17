@@ -1,11 +1,14 @@
 package com.amstudio.upmart;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Paint;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.OvershootInterpolator;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -47,6 +50,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     private final SessionManager sessionManager;
     private final Context context;
     private final UpdateCallback callback;
+    private int lastAnimatedPosition = -1;
 
     public interface UpdateCallback {
         void onUpdate();
@@ -111,6 +115,10 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         diffResult.dispatchUpdatesTo(this);
     }
 
+    public void resetEntryAnimation() {
+        lastAnimatedPosition = -1;
+    }
+
     public void updateCartAndWishlistSets(Set<String> newCartIds, Set<String> newWishlistIds) {
         this.cartProductIds.clear();
         if (newCartIds != null) this.cartProductIds.addAll(newCartIds);
@@ -120,7 +128,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
-        TextView name, price, oldPrice, discount, rating, subtitle;
+        TextView name, price, oldPrice, discount, rating, subtitle, addLabel;
         ImageView image, wishlist, ivAddIcon;
         View btnAdd, ratingContainer;
 
@@ -134,6 +142,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             wishlist = view.findViewById(R.id.iv_wishlist);
             btnAdd = view.findViewById(R.id.btn_add_to_cart);
             ivAddIcon = view.findViewById(R.id.iv_add_icon);
+            addLabel = view.findViewById(R.id.tv_add_label);
             rating = view.findViewById(R.id.tv_rating);
             ratingContainer = view.findViewById(R.id.rating_container);
             subtitle = view.findViewById(R.id.tv_product_subtitle);
@@ -256,6 +265,7 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
                 holder.wishlist.setColorFilter(ContextCompat.getColor(context, R.color.text_subtitle));
             }
             holder.wishlist.setOnClickListener(v -> {
+                animatePop(v, 1.32f);
                 int pos = holder.getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
                     if (wishlistProductIds.contains(item.getProductId())) removeFromWishlist(item, pos);
@@ -265,12 +275,38 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
         }
 
         if (holder.btnAdd != null && holder.ivAddIcon != null) {
-            if (cartProductIds.contains(item.getProductId())) {
+            boolean inCart = cartProductIds.contains(item.getProductId());
+            if (inCart) {
                 holder.ivAddIcon.setImageResource(R.drawable.ic_check);
+                holder.ivAddIcon.setColorFilter(ContextCompat.getColor(context, R.color.white));
+                if (holder.addLabel != null) {
+                    holder.addLabel.setText("Added");
+                    holder.addLabel.setTextColor(ContextCompat.getColor(context, R.color.white));
+                }
+                if (holder.btnAdd instanceof com.google.android.material.card.MaterialCardView) {
+                    com.google.android.material.card.MaterialCardView card = (com.google.android.material.card.MaterialCardView) holder.btnAdd;
+                    card.setCardBackgroundColor(ContextCompat.getColor(context, R.color.savings_green));
+                    card.setStrokeColor(ContextCompat.getColor(context, R.color.savings_green));
+                }
             } else {
                 holder.ivAddIcon.setImageResource(R.drawable.ic_add);
+                holder.ivAddIcon.setColorFilter(ContextCompat.getColor(context, R.color.white));
+                if (holder.addLabel != null) {
+                    holder.addLabel.setText("Add");
+                    holder.addLabel.setTextColor(ContextCompat.getColor(context, R.color.white));
+                    if (holder.btnAdd instanceof com.google.android.material.card.MaterialCardView) {
+                        com.google.android.material.card.MaterialCardView card = (com.google.android.material.card.MaterialCardView) holder.btnAdd;
+                        int charcoal = android.graphics.Color.parseColor("#111827");
+                        card.setCardBackgroundColor(charcoal);
+                        card.setStrokeColor(charcoal);
+                    }
+                } else if (holder.btnAdd instanceof com.google.android.material.card.MaterialCardView) {
+                    ((com.google.android.material.card.MaterialCardView) holder.btnAdd)
+                            .setCardBackgroundColor(ContextCompat.getColor(context, R.color.brand_red));
+                }
             }
             holder.btnAdd.setOnClickListener(v -> {
+                animateBounce(v);
                 int pos = holder.getBindingAdapterPosition();
                 if (pos != RecyclerView.NO_POSITION) {
                     if (cartProductIds.contains(item.getProductId())) removeFromCart(item, pos);
@@ -284,6 +320,103 @@ public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHold
             intent.putExtra("product", item);
             context.startActivity(intent);
         });
+
+        applyGridAnimations(holder, position);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    private void applyGridAnimations(@NonNull ViewHolder holder, int position) {
+        if (isHorizontal) return;
+
+        holder.itemView.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    v.animate()
+                            .scaleX(0.97f)
+                            .scaleY(0.97f)
+                            .setDuration(85)
+                            .setInterpolator(null)
+                            .start();
+                    break;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate()
+                            .scaleX(1f)
+                            .scaleY(1f)
+                            .setDuration(160)
+                            .setInterpolator(new OvershootInterpolator(1.2f))
+                            .start();
+                    break;
+            }
+            return false;
+        });
+
+        if (position > lastAnimatedPosition) {
+            lastAnimatedPosition = position;
+            holder.itemView.animate().cancel();
+            holder.itemView.setAlpha(0f);
+            holder.itemView.setTranslationY(44f);
+            holder.itemView.setScaleX(0.94f);
+            holder.itemView.setScaleY(0.94f);
+            long delay = (position % 2) * 55L;
+            holder.itemView.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .scaleX(1f)
+                    .scaleY(1f)
+                    .setStartDelay(delay)
+                    .setDuration(320)
+                    .setInterpolator(new OvershootInterpolator(0.65f))
+                    .start();
+        } else {
+            holder.itemView.animate().cancel();
+            holder.itemView.setAlpha(1f);
+            holder.itemView.setTranslationY(0f);
+            holder.itemView.setScaleX(1f);
+            holder.itemView.setScaleY(1f);
+        }
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull ViewHolder holder) {
+        super.onViewDetachedFromWindow(holder);
+        if (!isHorizontal) {
+            holder.itemView.animate().cancel();
+            holder.itemView.setAlpha(1f);
+            holder.itemView.setTranslationY(0f);
+            holder.itemView.setScaleX(1f);
+            holder.itemView.setScaleY(1f);
+        }
+    }
+
+    private void animatePop(View view, float peakScale) {
+        view.animate().cancel();
+        view.animate()
+                .scaleX(peakScale)
+                .scaleY(peakScale)
+                .setDuration(110)
+                .withEndAction(() -> view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(180)
+                        .setInterpolator(new OvershootInterpolator(2.0f))
+                        .start())
+                .start();
+    }
+
+    private void animateBounce(View view) {
+        view.animate().cancel();
+        view.animate()
+                .scaleX(0.88f)
+                .scaleY(0.88f)
+                .setDuration(75)
+                .withEndAction(() -> view.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(200)
+                        .setInterpolator(new OvershootInterpolator(2.2f))
+                        .start())
+                .start();
     }
 
     private void removeFromCart(ProductModel product, int position) {

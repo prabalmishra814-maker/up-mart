@@ -433,6 +433,31 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Private Messaging Section -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:text="Private Space"
+                android:textColor="@color/text_primary"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="1dp"
+                app:strokeColor="#EBECEF"
+                app:strokeWidth="1dp">
+
+                <include
+                    android:id="@+id/row_hidden_chat"
+                    layout="@layout/item_profile_row" />
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Support Section -->
             <TextView
                 android:layout_width="wrap_content"

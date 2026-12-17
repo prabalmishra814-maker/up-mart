@@ -4,7 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/white">
+    android:background="@color/white"
+    android:focusableInTouchMode="true">
 
     <!-- Sticky Red Rounded-Bottom Header -->
     <LinearLayout
@@ -183,7 +184,7 @@
                     android:id="@+id/iv_mode_deals"
                     android:layout_width="16dp"
                     android:layout_height="16dp"
-                    android:src="@drawable/ic_grocery"
+                    android:src="@drawable/ic_fastfood"
                     app:tint="#374151" />
 
                 <TextView
@@ -191,7 +192,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="6dp"
-                    android:text="Deals &amp; Daily"
+                    android:text="Food &amp; Taste"
                     android:textColor="#374151"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -205,8 +206,6 @@
             android:layout_width="match_parent"
             android:layout_height="42dp"
             android:layout_marginTop="10dp"
-            android:clickable="true"
-            android:focusable="true"
             android:transitionName="search_bar_transition"
             app:cardBackgroundColor="#F9FAFB"
             app:cardCornerRadius="21dp"
@@ -227,16 +226,44 @@
                     android:src="@drawable/ic_search"
                     app:tint="#4B5563" />
 
-                <TextView
+                <EditText
+                    android:id="@+id/et_cat_search"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="match_parent"
                     android:layout_weight="1"
+                    android:background="@android:color/transparent"
                     android:ellipsize="end"
+                    android:hint="Search for products, brands or categories..."
+                    android:imeOptions="actionSearch"
+                    android:inputType="text"
                     android:maxLines="1"
                     android:paddingHorizontal="10dp"
-                    android:text="Search for products, brands or categories..."
-                    android:textColor="#9CA3AF"
+                    android:singleLine="true"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="#9CA3AF"
                     android:textSize="12.5sp" />
+
+                <ImageView
+                    android:id="@+id/iv_cat_search_clear"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_marginEnd="6dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Clear search"
+                    android:padding="2dp"
+                    android:src="@drawable/ic_close"
+                    android:visibility="gone"
+                    app:tint="#9CA3AF" />
+
+                <ImageView
+                    android:id="@+id/iv_cat_search_mic"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="Voice search"
+                    android:padding="1dp"
+                    android:src="@drawable/ic_mic"
+                    app:tint="#4B5563" />
 
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
@@ -400,6 +427,7 @@
                         android:orientation="horizontal">
 
                         <TextView
+                            android:id="@+id/tv_top_picks_title"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
@@ -423,10 +451,12 @@
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/rv_cat_top_picks"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
+                        android:layout_height="202dp"
                         android:layout_marginTop="6dp"
+                        android:clipChildren="false"
                         android:clipToPadding="false"
-                        android:nestedScrollingEnabled="false" />
+                        android:nestedScrollingEnabled="false"
+                        android:overScrollMode="never" />
 
                     <!-- Best Offers Section -->
                     <LinearLayout
@@ -484,6 +514,7 @@
                                 android:orientation="vertical">
 
                                 <TextView
+                                    android:id="@+id/tv_cat_offers_title"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="Flat 50% OFF"
@@ -492,6 +523,7 @@
                                     android:textStyle="bold" />
 
                                 <TextView
+                                    android:id="@+id/tv_cat_offers_subtitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginTop="2dp"
@@ -526,5 +558,133 @@
         </LinearLayout>
 
     </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+
+    <!-- Live Inline Search Results Panel -->
+    <LinearLayout
+        android:id="@+id/cat_search_results_container"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:background="#F8F9FA"
+        android:clickable="true"
+        android:elevation="8dp"
+        android:focusable="true"
+        android:orientation="vertical"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/cat_divider">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="10dp">
+
+            <TextView
+                android:id="@+id/tv_cat_search_header"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Search Results"
+                android:textColor="@color/text_primary"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tv_cat_search_open_full"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="?attr/selectableItemBackground"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp"
+                android:text="Full View"
+                android:textColor="@color/brand_red"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#ECEEF2" />
+
+        <HorizontalScrollView
+            android:id="@+id/hsv_cat_search_tags"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@color/white"
+            android:scrollbars="none"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/ll_cat_search_tags"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp" />
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rv_cat_search_results"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:padding="8dp"
+                tools:listitem="@layout/item_product" />
+
+            <LinearLayout
+                android:id="@+id/cat_search_empty"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
+
+                <FrameLayout
+                    android:layout_width="76dp"
+                    android:layout_height="76dp"
+                    android:background="@drawable/bg_circle_pastel"
+                    android:backgroundTint="@color/brand_red_light">
+
+                    <ImageView
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/brand_red" />
+                </FrameLayout>
+
+                <TextView
+                    android:id="@+id/tv_cat_search_empty_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:text="No matching products found"
+                    android:textColor="@color/text_primary"
+                    android:textSize="15.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Try another letter, product name, brand or category"
+                    android:textColor="@color/text_subtitle"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+    </LinearLayout>
 
 </androidx.constraintlayout.widget.ConstraintLayout>

@@ -63,6 +63,7 @@ public class ProfileFragment extends Fragment {
 
     private void refreshProfileData() {
         if (getView() == null || getContext() == null) return;
+        new com.amstudio.upmart.chat.security.HiddenChatLockManager(getContext()).lockNow();
         SessionManager sessionManager = new SessionManager(getContext());
 
         bindSessionHeader(getView(), sessionManager);
@@ -254,10 +255,17 @@ public class ProfileFragment extends Fragment {
 
             View rowAddresses = view.findViewById(R.id.row_addresses);
             if (rowAddresses != null) {
-                setupRow(rowAddresses, "Saved Address", "Manage your delivery address", R.drawable.ic_location, R.color.cat_electronics_bg, R.color.accent_blue);
+                setupRow(rowAddresses, "Saved Address", "Manage your delivery address", R.drawable.ic_location, R.color.brand_red_light, R.color.brand_red);
                 rowAddresses.setOnClickListener(v -> {
                     if (getContext() != null) startActivity(new Intent(getContext(), AddAddressActivity.class));
                 });
+            }
+
+            // Hidden Space Entry (Profile Only)
+            View rowHiddenChat = view.findViewById(R.id.row_hidden_chat);
+            if (rowHiddenChat != null) {
+                setupRow(rowHiddenChat, "Hidden Space", "Secret end-to-end encrypted chat", R.drawable.ic_lock_chat, R.color.chat_accent_soft, R.color.chat_accent);
+                rowHiddenChat.setOnClickListener(v -> onHiddenSpaceClicked());
             }
 
             // Support Section
@@ -301,6 +309,78 @@ public class ProfileFragment extends Fragment {
 
         } catch (Exception e) {
             e.printStackTrace();
+        }
+    }
+
+    private void onHiddenSpaceClicked() {
+        if (!isAdded() || getContext() == null) return;
+        SessionManager sessionManager = new SessionManager(getContext());
+        String userId = sessionManager.getUserId();
+        if (!sessionManager.isLoggedIn() || userId.isEmpty()) {
+            Toast.makeText(getContext(), "Please sign in first to use Hidden Space", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(getContext(), AuthActivity.class));
+            return;
+        }
+
+        com.amstudio.upmart.chat.security.HiddenChatLockManager lockManager =
+                new com.amstudio.upmart.chat.security.HiddenChatLockManager(getContext());
+        if (android.text.TextUtils.isEmpty(lockManager.getCachedUsername(userId))) {
+            showHiddenChatWelcomeDialog();
+        } else {
+            openHiddenChatFlow();
+        }
+    }
+
+    private void showHiddenChatWelcomeDialog() {
+        if (!isAdded() || getContext() == null) return;
+
+        View dialogView = LayoutInflater.from(getContext()).inflate(R.layout.dialog_hidden_chat_welcome, null);
+        AlertDialog dialog = new AlertDialog.Builder(getContext())
+                .setView(dialogView)
+                .create();
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        MaterialButton btnCancel = dialogView.findViewById(R.id.btn_hidden_chat_cancel);
+        MaterialButton btnOk = dialogView.findViewById(R.id.btn_hidden_chat_ok);
+
+        if (btnCancel != null) {
+            btnCancel.setOnClickListener(v -> dialog.dismiss());
+        }
+
+        if (btnOk != null) {
+            btnOk.setOnClickListener(v -> {
+                dialog.dismiss();
+                openHiddenChatFlow();
+            });
+        }
+
+        dialog.show();
+    }
+
+    private void openHiddenChatFlow() {
+        if (!isAdded() || getContext() == null) return;
+        SessionManager sessionManager = new SessionManager(getContext());
+        if (!sessionManager.isLoggedIn() || sessionManager.getUserId().isEmpty()) {
+            Toast.makeText(getContext(), "Please sign in first to use Hidden Space", Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(getContext(), AuthActivity.class));
+            return;
+        }
+
+        com.amstudio.upmart.chat.security.HiddenChatLockManager lockManager =
+                new com.amstudio.upmart.chat.security.HiddenChatLockManager(getContext());
+        // Always require PIN / biometric lock each time user enters Hidden Space from Profile
+        lockManager.lockNow();
+        if (lockManager.isLockRequired()) {
+            Intent lockIntent = new Intent(getContext(), com.amstudio.upmart.chat.ui.HiddenChatLockActivity.class);
+            lockIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(lockIntent);
+        } else if (android.text.TextUtils.isEmpty(lockManager.getCachedUsername(sessionManager.getUserId()))) {
+            startActivity(new Intent(getContext(), com.amstudio.upmart.chat.ui.HiddenChatUsernameActivity.class));
+        } else {
+            startActivity(new Intent(getContext(), com.amstudio.upmart.chat.ui.HiddenChatHomeActivity.class));
         }
     }
 

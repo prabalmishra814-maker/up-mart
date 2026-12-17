@@ -4,43 +4,41 @@ import android.Manifest;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import java.util.Locale;
 import android.location.Location;
 import android.location.LocationManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.Settings;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
-import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.app.ActivityCompat;
+import androidx.core.widget.NestedScrollView;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 import com.amstudio.upmart.api.SessionManager;
 import com.amstudio.upmart.api.SupabaseClient;
 import com.amstudio.upmart.models.CartItem;
 import com.amstudio.upmart.models.ProductModel;
+import com.amstudio.upmart.models.StoreDeliveryConfig;
 import com.amstudio.upmart.utils.CartManager;
+import com.amstudio.upmart.utils.LocationAddressHelper;
 import com.amstudio.upmart.utils.PriceUtils;
 import com.amstudio.upmart.utils.StatusBarUtils;
 import com.google.android.gms.location.FusedLocationProviderClient;
 import com.google.android.gms.location.LocationServices;
 import com.google.android.gms.location.Priority;
 import com.google.android.gms.tasks.CancellationTokenSource;
-import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import com.amstudio.upmart.models.StoreDeliveryConfig;
-import com.amstudio.upmart.utils.LocationAddressHelper;
-import android.util.Log;
 import java.util.Random;
 import okhttp3.ResponseBody;
 import retrofit2.Call;
@@ -49,8 +47,19 @@ import retrofit2.Response;
 
 public class CheckoutActivity extends AppCompatActivity {
 
-    private TextView tvItemsCount, tvTotalPriceMrp, tvTotalDiscount, tvTotalSellingPrice, tvSavingsMessage, tvDeliveryCharges, tvDeliveryChargesLabel;
+    private TextView tvItemsCount, tvTotalPriceMrp, tvTotalDiscount, tvTotalSellingPrice,
+            tvSavingsMessage, tvDeliveryCharges, tvDeliveryChargesLabel, tvBottomTotal,
+            tvOrderSummaryCount, tvProcessingStatus, tvHeaderTitle, tvHeaderSubtitle;
     private Button btnContinue;
+    private View layoutAddressDetails, layoutNoAddress, layoutOrderProcessing, cardPriceDetails;
+    private NestedScrollView checkoutScrollView;
+    private RecyclerView rvCheckoutItems;
+    private CheckoutAdapter checkoutAdapter;
+    private final List<CartItem> checkoutItems = new ArrayList<>();
+    private boolean isBuyNowMode = false;
+    private boolean hasSavedAddress = false;
+    private int buyNowMaxStock = 999;
+
     private SessionManager sessionManager;
     private FusedLocationProviderClient fusedLocationClient;
     private Double latitude = null;
@@ -59,6 +68,8 @@ public class CheckoutActivity extends AppCompatActivity {
     private List<double[]> activeHubCoords = new ArrayList<>();
     private int calculatedDeliveryFee = 0;
     private double calculatedDistanceKm = 0.0;
+    private boolean isUserFirstOrder = false;
+    private boolean isFirstOrderFreeApplied = false;
     private String pendingDeliveryOtp = "";
     private String pendingInsertedOrderId = "";
     private String pendingOrderSummary = "";
@@ -73,24 +84,125 @@ public class CheckoutActivity extends AppCompatActivity {
 
         sessionManager = new SessionManager(this);
         fusedLocationClient = LocationServices.getFusedLocationProviderClient(this);
-        
+
+        initCheckoutItems();
         initViews();
+        setupOrderItemsRecycler();
         updatePriceDetails();
         fetchUserAddress();
         fetchStoreDeliveryConfig();
+        fetchFirstOrderEligibility();
         fetchActiveDeliveryHubs();
         prefetchLocationIfPermitted();
         syncProductDeliveryFlags();
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnChangeAddress).setOnClickListener(v -> {
+
+        View.OnClickListener openAddressEditor = v -> {
             Intent intent = new Intent(CheckoutActivity.this, AddAddressActivity.class);
             startActivity(intent);
+        };
+        findViewById(R.id.btnChangeAddress).setOnClickListener(openAddressEditor);
+        View btnAddAddress = findViewById(R.id.btnAddAddress);
+        if (btnAddAddress != null) btnAddAddress.setOnClickListener(openAddressEditor);
+
+        View cardUpiOption = findViewById(R.id.cardUpiOption);
+        if (cardUpiOption != null) {
+            cardUpiOption.setOnClickListener(v ->
+                    Toast.makeText(this, "Online UPI payment is coming soon. Cash on Delivery is active!", Toast.LENGTH_SHORT).show()
+            );
+        }
+
+        View layoutBottomPrice = findViewById(R.id.layoutBottomPriceInfo);
+        if (layoutBottomPrice != null && checkoutScrollView != null && cardPriceDetails != null) {
+            layoutBottomPrice.setOnClickListener(v ->
+                    checkoutScrollView.smoothScrollTo(0, cardPriceDetails.getTop())
+            );
+        }
+
+        btnContinue.setOnClickListener(v -> {
+            if (!hasSavedAddress) {
+                Toast.makeText(this, "Please add your delivery address first", Toast.LENGTH_LONG).show();
+                startActivity(new Intent(CheckoutActivity.this, AddAddressActivity.class));
+                return;
+            }
+            if (checkoutItems.isEmpty()) {
+                Toast.makeText(this, "Your order has no items", Toast.LENGTH_SHORT).show();
+                finish();
+                return;
+            }
+            checkLocationPermissionAndPlaceOrder();
         });
-        btnContinue.setOnClickListener(v -> checkLocationPermissionAndPlaceOrder());
+    }
+
+    private void initCheckoutItems() {
+        checkoutItems.clear();
+        isBuyNowMode = getIntent().getBooleanExtra("buy_now_mode", false);
+        if (isBuyNowMode) {
+            ProductModel sourceProduct = (ProductModel) getIntent().getSerializableExtra("buy_now_product");
+            int qty = Math.max(1, getIntent().getIntExtra("buy_now_quantity", 1));
+            String selectedSize = getIntent().getStringExtra("buy_now_size");
+            String selectedPrice = getIntent().getStringExtra("buy_now_price");
+            String selectedMrp = getIntent().getStringExtra("buy_now_mrp");
+
+            if (sourceProduct != null) {
+                ProductModel itemProduct = new ProductModel();
+                itemProduct.setProductId(sourceProduct.getProductId());
+                itemProduct.setProductName(sourceProduct.getProductName());
+                itemProduct.setProductImage(sourceProduct.getProductImage());
+                itemProduct.setShortDescription(sourceProduct.getShortDescription());
+                itemProduct.setDescription(sourceProduct.getDescription());
+                itemProduct.setCategory(sourceProduct.getCategory());
+                itemProduct.setSubCategory(sourceProduct.getSubCategory());
+                itemProduct.setBrand(sourceProduct.getBrand());
+                itemProduct.setStock(sourceProduct.getStock());
+                itemProduct.setDeliveryChargeApplicable(sourceProduct.isDeliveryChargeApplicable());
+
+                if (selectedSize != null && !selectedSize.trim().isEmpty()) {
+                    itemProduct.setSize(selectedSize.trim());
+                } else {
+                    itemProduct.setSize("");
+                }
+
+                String effPrice = (selectedPrice != null && !selectedPrice.trim().isEmpty())
+                        ? selectedPrice : sourceProduct.getEffectiveSellingPrice();
+                String effMrp = (selectedMrp != null && !selectedMrp.trim().isEmpty())
+                        ? selectedMrp : sourceProduct.getEffectiveMrp();
+
+                itemProduct.setSellingPrice(effPrice);
+                itemProduct.setMrp(effMrp);
+
+                // Determine max stock for stepper
+                String stockStr = sourceProduct.getStock();
+                List<ProductModel.SizeVariant> variants = sourceProduct.getVariants();
+                if (variants != null && selectedSize != null) {
+                    for (ProductModel.SizeVariant v : variants) {
+                        if (v.sizeName != null && v.sizeName.equalsIgnoreCase(selectedSize)) {
+                            stockStr = v.getEffectiveVariantStock(sourceProduct.getStock());
+                            break;
+                        }
+                    }
+                }
+                try {
+                    if (stockStr != null) {
+                        int parsed = Integer.parseInt(stockStr.replaceAll("[^0-9]", ""));
+                        if (parsed > 0) buyNowMaxStock = parsed;
+                    }
+                } catch (Exception ignored) {}
+
+                checkoutItems.add(new CartItem(itemProduct, qty));
+            }
+        } else {
+            List<CartItem> cartItems = CartManager.getInstance().getCartItems();
+            if (cartItems != null) {
+                checkoutItems.addAll(cartItems);
+            }
+        }
     }
 
     private void initViews() {
+        tvHeaderTitle = findViewById(R.id.tvHeaderTitle);
+        tvHeaderSubtitle = findViewById(R.id.tvHeaderSubtitle);
         tvItemsCount = findViewById(R.id.tvItemsCount);
         tvTotalPriceMrp = findViewById(R.id.tvTotalPriceMrp);
         tvTotalDiscount = findViewById(R.id.tvTotalDiscount);
@@ -98,7 +210,57 @@ public class CheckoutActivity extends AppCompatActivity {
         tvSavingsMessage = findViewById(R.id.tvSavingsMessage);
         tvDeliveryCharges = findViewById(R.id.tvDeliveryCharges);
         tvDeliveryChargesLabel = findViewById(R.id.tvDeliveryChargesLabel);
+        tvBottomTotal = findViewById(R.id.tvBottomTotal);
+        tvOrderSummaryCount = findViewById(R.id.tvOrderSummaryCount);
+        tvProcessingStatus = findViewById(R.id.tvProcessingStatus);
         btnContinue = findViewById(R.id.btnContinue);
+        layoutAddressDetails = findViewById(R.id.layoutAddressDetails);
+        layoutNoAddress = findViewById(R.id.layoutNoAddress);
+        layoutOrderProcessing = findViewById(R.id.layoutOrderProcessing);
+        cardPriceDetails = findViewById(R.id.cardPriceDetails);
+        checkoutScrollView = findViewById(R.id.checkoutScrollView);
+        rvCheckoutItems = findViewById(R.id.rvCheckoutItems);
+
+        if (isBuyNowMode && tvHeaderTitle != null && tvHeaderSubtitle != null) {
+            tvHeaderTitle.setText("Express Buy");
+            tvHeaderSubtitle.setText("Fast 1-step checkout for your item");
+        }
+    }
+
+    private void setupOrderItemsRecycler() {
+        if (rvCheckoutItems == null) return;
+        rvCheckoutItems.setLayoutManager(new LinearLayoutManager(this));
+        checkoutAdapter = new CheckoutAdapter(this, checkoutItems, isBuyNowMode, (position, delta) -> {
+            if (position < 0 || position >= checkoutItems.size()) return;
+            CartItem item = checkoutItems.get(position);
+            int currentQty = item.getQuantity();
+            int nextQty = currentQty + delta;
+            if (nextQty < 1) return;
+            if (nextQty > buyNowMaxStock) {
+                Toast.makeText(this, "Maximum available stock reached", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            item.setQuantity(nextQty);
+            checkoutAdapter.notifyItemChanged(position);
+            recalculateDeliveryFee();
+        });
+        rvCheckoutItems.setAdapter(checkoutAdapter);
+    }
+
+    private void showProcessingOverlay(String message) {
+        if (layoutOrderProcessing != null) {
+            if (tvProcessingStatus != null) tvProcessingStatus.setText(message);
+            layoutOrderProcessing.setVisibility(View.VISIBLE);
+        }
+        btnContinue.setEnabled(false);
+    }
+
+    private void hideProcessingOverlay() {
+        if (layoutOrderProcessing != null) {
+            layoutOrderProcessing.setVisibility(View.GONE);
+        }
+        btnContinue.setEnabled(true);
+        btnContinue.setText("Place Order");
     }
 
     private void checkLocationPermissionAndPlaceOrder() {
@@ -132,7 +294,6 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        // Check if GPS / Location services are turned ON on device
         LocationManager locationManager = (LocationManager) getSystemService(LOCATION_SERVICE);
         boolean isGpsEnabled = locationManager != null &&
                 (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER) || locationManager.isProviderEnabled(LocationManager.NETWORK_PROVIDER));
@@ -145,10 +306,8 @@ public class CheckoutActivity extends AppCompatActivity {
             return;
         }
 
-        btnContinue.setEnabled(false);
-        btnContinue.setText("FETCHING LOCATION...");
+        showProcessingOverlay("Verifying delivery location...");
 
-        // 1. First check fast getLastLocation from FusedLocationClient (INSTANT - <0.1s)
         fusedLocationClient.getLastLocation().addOnCompleteListener(this, lastTask -> {
             if (lastTask.isSuccessful() && lastTask.getResult() != null) {
                 Location location = lastTask.getResult();
@@ -158,7 +317,6 @@ public class CheckoutActivity extends AppCompatActivity {
                 return;
             }
 
-            // 2. Second check system LocationManager's last known location (INSTANT)
             Location fastLoc = getFastLastKnownLocation();
             if (fastLoc != null) {
                 latitude = fastLoc.getLatitude();
@@ -167,7 +325,6 @@ public class CheckoutActivity extends AppCompatActivity {
                 return;
             }
 
-            // 3. Fallback: Request live location with 3.5s timeout & balanced power accuracy
             requestLiveLocationWithTimeout();
         });
     }
@@ -192,20 +349,17 @@ public class CheckoutActivity extends AppCompatActivity {
     private void requestLiveLocationWithTimeout() {
         if (ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED
                 && ActivityCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-            btnContinue.setEnabled(true);
-            btnContinue.setText("PLACE ORDER");
+            hideProcessingOverlay();
             return;
         }
 
         CancellationTokenSource cancellationTokenSource = new CancellationTokenSource();
 
-        // 3.5-second max timeout handler so button/UI is never stuck
         Handler timeoutHandler = new Handler(Looper.getMainLooper());
         Runnable timeoutRunnable = () -> {
             cancellationTokenSource.cancel();
             if (latitude == null || longitude == null) {
-                btnContinue.setEnabled(true);
-                btnContinue.setText("PLACE ORDER");
+                hideProcessingOverlay();
                 Toast.makeText(CheckoutActivity.this, "Unable to get GPS location. Please ensure GPS is ON and try again.", Toast.LENGTH_LONG).show();
             }
         };
@@ -222,38 +376,24 @@ public class CheckoutActivity extends AppCompatActivity {
                             placeOrder();
                         } else {
                             if (latitude == null || longitude == null) {
-                                btnContinue.setEnabled(true);
-                                btnContinue.setText("PLACE ORDER");
+                                hideProcessingOverlay();
                                 Toast.makeText(CheckoutActivity.this, "Unable to get GPS location. Please ensure GPS is ON and try again.", Toast.LENGTH_LONG).show();
                             }
                         }
                     });
         } catch (Exception e) {
             timeoutHandler.removeCallbacks(timeoutRunnable);
-            btnContinue.setEnabled(true);
-            btnContinue.setText("PLACE ORDER");
+            hideProcessingOverlay();
             Toast.makeText(this, "Unable to get GPS location. Please try again.", Toast.LENGTH_LONG).show();
         }
     }
 
     private void fetchStoreDeliveryConfig() {
-        String authHeader = "Bearer " + (sessionManager.getToken() != null ? sessionManager.getToken() : SupabaseClient.SUPABASE_ANON_KEY);
-        SupabaseClient.getApiService().fetchStoreDeliveryConfig(
-                SupabaseClient.SUPABASE_ANON_KEY,
-                authHeader,
-                "*"
-        ).enqueue(new Callback<List<StoreDeliveryConfig>>() {
-            @Override
-            public void onResponse(Call<List<StoreDeliveryConfig>> call, Response<List<StoreDeliveryConfig>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    storeConfig = response.body().get(0);
-                    recalculateDeliveryFee();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<StoreDeliveryConfig>> call, Throwable t) {
-                Log.e("CheckoutActivity", "Failed to fetch store delivery config", t);
+        LocationAddressHelper.fetchStoreDeliveryConfig(config -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (config != null) {
+                storeConfig = config;
+                recalculateDeliveryFee();
             }
         });
     }
@@ -275,7 +415,7 @@ public class CheckoutActivity extends AppCompatActivity {
                         }
                     }
 
-                    for (CartItem item : CartManager.getInstance().getCartItems()) {
+                    for (CartItem item : checkoutItems) {
                         if (item.getProduct() != null && item.getProduct().getProductId() != null) {
                             String pid = item.getProduct().getProductId();
                             if (flagMap.containsKey(pid)) {
@@ -319,20 +459,87 @@ public class CheckoutActivity extends AppCompatActivity {
         });
     }
 
+    private void fetchFirstOrderEligibility() {
+        LocationAddressHelper.checkUserFirstOrderEligibility(
+                sessionManager.getUserId(),
+                sessionManager.getToken(),
+                isFirstOrder -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    isUserFirstOrder = isFirstOrder;
+                    recalculateDeliveryFee();
+                }
+        );
+    }
+
+    private boolean hasDeliveryChargeableItem() {
+        for (CartItem item : checkoutItems) {
+            if (item.getProduct() != null && item.getProduct().isDeliveryChargeApplicable()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private int getTotalItemCount() {
+        int total = 0;
+        for (CartItem item : checkoutItems) {
+            total += Math.max(1, item.getQuantity());
+        }
+        return total;
+    }
+
+    private int getTotalMrp() {
+        double total = 0;
+        for (CartItem item : checkoutItems) {
+            if (item.getProduct() == null) continue;
+            double mrp = PriceUtils.parsePrice(item.getProduct().getEffectiveMrp());
+            if (mrp <= 0) {
+                mrp = PriceUtils.parsePrice(item.getProduct().getEffectiveSellingPrice());
+            }
+            total += mrp * Math.max(1, item.getQuantity());
+        }
+        return (int) Math.round(total);
+    }
+
+    private int getTotalSellingPrice() {
+        double total = 0;
+        for (CartItem item : checkoutItems) {
+            if (item.getProduct() == null) continue;
+            total += PriceUtils.parsePrice(item.getProduct().getEffectiveSellingPrice()) * Math.max(1, item.getQuantity());
+        }
+        return (int) Math.round(total);
+    }
+
+    private int getTotalDiscount() {
+        return Math.max(0, getTotalMrp() - getTotalSellingPrice());
+    }
+
     private void recalculateDeliveryFee() {
-        CartManager manager = CartManager.getInstance();
-        boolean hasChargeableItem = manager.hasDeliveryChargeableItem();
+        boolean hasChargeableItem = hasDeliveryChargeableItem();
+        boolean freeFirstOrderEnabled = storeConfig != null && storeConfig.isFreeFirstOrder();
 
         if (!hasChargeableItem) {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
+            isFirstOrderFreeApplied = false;
+        } else if (freeFirstOrderEnabled && isUserFirstOrder) {
+            if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
+                calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
+                        latitude, longitude, activeHubCoords, storeConfig);
+            } else {
+                calculatedDistanceKm = 0.0;
+            }
+            calculatedDeliveryFee = 0;
+            isFirstOrderFreeApplied = true;
         } else if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
             calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
                     latitude, longitude, activeHubCoords, storeConfig);
-            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm);
+            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm, storeConfig);
+            isFirstOrderFreeApplied = false;
         } else {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
+            isFirstOrderFreeApplied = false;
         }
 
         updatePriceDetails();
@@ -340,8 +547,7 @@ public class CheckoutActivity extends AppCompatActivity {
 
     private void placeOrder() {
         if (latitude == null || longitude == null) {
-            btnContinue.setEnabled(true);
-            btnContinue.setText("PLACE ORDER");
+            hideProcessingOverlay();
             Toast.makeText(this, "GPS Location is required to place order. Please try again.", Toast.LENGTH_LONG).show();
             return;
         }
@@ -349,37 +555,34 @@ public class CheckoutActivity extends AppCompatActivity {
         recalculateDeliveryFee();
 
         String userId = sessionManager.getUserId();
-        if (userId.isEmpty()) return;
+        if (userId.isEmpty()) {
+            hideProcessingOverlay();
+            return;
+        }
 
         String authHeader = "Bearer " + sessionManager.getToken();
-        
-        btnContinue.setEnabled(false);
-        btnContinue.setText("PLACING ORDER...");
 
-        // Prepare Order Data
-        CartManager manager = CartManager.getInstance();
-        int deliveryFee = calculatedDeliveryFee; 
-        int finalAmount = manager.getTotalSellingPrice() + deliveryFee;
+        showProcessingOverlay("Confirming your order...");
+
+        int deliveryFee = calculatedDeliveryFee;
+        int finalAmount = getTotalSellingPrice() + deliveryFee;
 
         Map<String, Object> orderData = new HashMap<>();
         orderData.put("user_id", userId);
-        orderData.put("customer_name", ((TextView)findViewById(R.id.tvCustomerName)).getText().toString());
+        orderData.put("customer_name", ((TextView) findViewById(R.id.tvCustomerName)).getText().toString());
         orderData.put("customer_email", sessionManager.getUserEmail());
-        // Clean customer phone (remove "Phone:" or "Phone: " prefix so 74663 isn't prepended)
         String phoneVal = (String) findViewById(R.id.tvPhone).getTag();
         if (phoneVal == null || phoneVal.isEmpty()) {
-            phoneVal = ((TextView)findViewById(R.id.tvPhone)).getText().toString();
+            phoneVal = ((TextView) findViewById(R.id.tvPhone)).getText().toString();
         }
         if (phoneVal != null && phoneVal.toLowerCase().startsWith("phone:")) {
             phoneVal = phoneVal.substring(6).trim();
         }
         String cleanPhone = phoneVal != null ? phoneVal : "";
-
         orderData.put("customer_phone", cleanPhone);
-        
-        // Detailed Address Snapshot
-        String fullName = ((TextView)findViewById(R.id.tvCustomerName)).getText().toString();
-        String addressLines = ((TextView)findViewById(R.id.tvAddressLines)).getText().toString();
+
+        String fullName = ((TextView) findViewById(R.id.tvCustomerName)).getText().toString();
+        String addressLines = ((TextView) findViewById(R.id.tvAddressLines)).getText().toString();
 
         Map<String, Object> addressMap = new HashMap<>();
         addressMap.put("full_name", fullName);
@@ -389,30 +592,27 @@ public class CheckoutActivity extends AppCompatActivity {
         addressMap.put("delivery_otp", pendingDeliveryOtp);
         orderData.put("delivery_address", addressMap);
 
-        if (latitude != null && longitude != null) {
-            orderData.put("latitude", latitude);
-            orderData.put("longitude", longitude);
-        }
+        orderData.put("latitude", latitude);
+        orderData.put("longitude", longitude);
 
-        // Detailed Items Snapshot for Admin
         List<Map<String, Object>> itemsList = new ArrayList<>();
         String firstProdName = "";
-        for (CartItem item : manager.getCartItems()) {
+        for (CartItem item : checkoutItems) {
             Map<String, Object> itemMap = new HashMap<>();
             itemMap.put("product_id", item.getProduct().getProductId());
             itemMap.put("product_name", item.getProduct().getProductName());
             if (firstProdName.isEmpty() && item.getProduct().getProductName() != null) {
                 firstProdName = item.getProduct().getProductName().trim();
             }
-            
+
             int price = PriceUtils.parsePriceInt(item.getProduct().getEffectiveSellingPrice());
-            
+
             itemMap.put("price_per_unit", price);
             itemMap.put("quantity", item.getQuantity());
             itemMap.put("item_total", price * item.getQuantity());
             itemMap.put("product_image", item.getProduct().getProductImage());
             itemMap.put("product_size", ProductModel.getCleanSize(item.getProduct().getSize()));
-            itemMap.put("item_status", "Pending"); 
+            itemMap.put("item_status", "Pending");
             itemsList.add(itemMap);
         }
         orderData.put("order_items", itemsList);
@@ -425,23 +625,20 @@ public class CheckoutActivity extends AppCompatActivity {
             pendingOrderSummary = firstProdName;
         }
 
-        // Overall Totals
-        orderData.put("total_mrp", manager.getTotalMrp());
-        orderData.put("total_discount", manager.getTotalDiscount());
+        orderData.put("total_mrp", getTotalMrp());
+        orderData.put("total_discount", getTotalDiscount());
         orderData.put("delivery_fee", deliveryFee);
         orderData.put("final_amount", finalAmount);
-        
-        // Status & Payment Details
-        orderData.put("order_status", "Pending"); 
+
+        orderData.put("order_status", "Pending");
         orderData.put("payment_method", "COD");
         orderData.put("payment_status", "Pending");
         orderData.put("payment_type", "Cash on Delivery");
 
-        // Fetch next sequential order number (#LB-01, #LB-02, ...) and insert
-        fetchNextOrderNumberAndInsert(authHeader, orderData, manager, userId);
+        fetchNextOrderNumberAndInsert(authHeader, orderData, userId);
     }
 
-    private void fetchNextOrderNumberAndInsert(String authHeader, Map<String, Object> orderData, CartManager manager, String userId) {
+    private void fetchNextOrderNumberAndInsert(String authHeader, Map<String, Object> orderData, String userId) {
         SharedPreferences orderPrefs = getSharedPreferences("OrderPrefs", MODE_PRIVATE);
         int localNextCount = orderPrefs.getInt("order_counter", 1);
 
@@ -466,9 +663,17 @@ public class CheckoutActivity extends AppCompatActivity {
                         Object numObj = map.get("order_number");
                         if (numObj != null) {
                             String numStr = String.valueOf(numObj).trim();
-                            if (numStr.startsWith("#LB-")) {
+                            String numericPart = null;
+                            if (numStr.startsWith("#UP-")) {
+                                numericPart = numStr.replace("#UP-", "").trim();
+                            } else if (numStr.startsWith("#UPM-")) {
+                                numericPart = numStr.replace("#UPM-", "").trim();
+                            } else if (numStr.startsWith("#LB-")) {
+                                numericPart = numStr.replace("#LB-", "").trim();
+                            }
+                            if (numericPart != null) {
                                 try {
-                                    int val = Integer.parseInt(numStr.replace("#LB-", "").trim());
+                                    int val = Integer.parseInt(numericPart);
                                     if (val > maxNumber) maxNumber = val;
                                 } catch (Exception ignored) {}
                             }
@@ -486,26 +691,25 @@ public class CheckoutActivity extends AppCompatActivity {
                 }
 
                 orderPrefs.edit().putInt("order_counter", finalCount + 1).apply();
-                String orderNumber = String.format(Locale.US, "#LB-%02d", finalCount);
+                String orderNumber = String.format(Locale.US, "#UP-%02d", finalCount);
                 orderData.put("order_number", orderNumber);
 
-                insertOrderToSupabase(authHeader, orderData, manager, userId, orderNumber);
+                insertOrderToSupabase(authHeader, orderData, userId, orderNumber);
             }
 
             @Override
             public void onFailure(Call<List<Map<String, Object>>> call, Throwable t) {
                 int finalCount = localNextCount;
                 orderPrefs.edit().putInt("order_counter", finalCount + 1).apply();
-                String orderNumber = String.format(Locale.US, "#LB-%02d", finalCount);
+                String orderNumber = String.format(Locale.US, "#UP-%02d", finalCount);
                 orderData.put("order_number", orderNumber);
 
-                insertOrderToSupabase(authHeader, orderData, manager, userId, orderNumber);
+                insertOrderToSupabase(authHeader, orderData, userId, orderNumber);
             }
         });
     }
 
-    private void insertOrderToSupabase(String authHeader, Map<String, Object> orderData, CartManager manager, String userId, String orderNumber) {
-        // Step 1: Insert into 'orders' table
+    private void insertOrderToSupabase(String authHeader, Map<String, Object> orderData, String userId, String orderNumber) {
         SupabaseClient.getApiService().addData(
                 "orders",
                 SupabaseClient.SUPABASE_ANON_KEY,
@@ -526,19 +730,16 @@ public class CheckoutActivity extends AppCompatActivity {
                         }
                     }
                     saveOrderOtpLocally(pendingInsertedOrderId, orderNumber, pendingDeliveryOtp);
-                    // Step 2: Decrease Stock
-                    decreaseStock(manager.getCartItems(), userId, authHeader, orderNumber);
+                    decreaseStock(checkoutItems, userId, authHeader, orderNumber);
                 } else {
-                    btnContinue.setEnabled(true);
-                    btnContinue.setText("PLACE ORDER");
+                    hideProcessingOverlay();
                     Toast.makeText(CheckoutActivity.this, "Something went wrong. Please contact the developer.", Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
             public void onFailure(Call<List<Map<String, Object>>> call, Throwable t) {
-                btnContinue.setEnabled(true);
-                btnContinue.setText("PLACE ORDER");
+                hideProcessingOverlay();
                 Toast.makeText(CheckoutActivity.this, "Something went wrong. Please contact the developer.", Toast.LENGTH_SHORT).show();
             }
         });
@@ -546,7 +747,7 @@ public class CheckoutActivity extends AppCompatActivity {
 
     private void decreaseStock(List<CartItem> items, String userId, String authHeader, String orderNumber) {
         if (items == null || items.isEmpty()) {
-            clearCart(userId, authHeader, orderNumber);
+            onStockUpdated(userId, authHeader, orderNumber);
             return;
         }
 
@@ -555,7 +756,6 @@ public class CheckoutActivity extends AppCompatActivity {
             String productId = item.getProduct().getProductId();
             int quantityOrdered = item.getQuantity();
 
-            // First fetch current stock to ensure we have the latest value
             Map<String, String> filters = new HashMap<>();
             filters.put("PRODUCT_ID", "eq." + productId);
             filters.put("select", "product_stock");
@@ -577,7 +777,6 @@ public class CheckoutActivity extends AppCompatActivity {
 
                         int newStock = Math.max(0, currentStock - quantityOrdered);
 
-                        // Update the stock
                         Map<String, Object> updateData = new HashMap<>();
                         updateData.put("product_stock", String.valueOf(newStock));
 
@@ -596,7 +795,7 @@ public class CheckoutActivity extends AppCompatActivity {
                                 synchronized (updatedCount) {
                                     updatedCount[0]++;
                                     if (updatedCount[0] == items.size()) {
-                                        clearCart(userId, authHeader, orderNumber);
+                                        onStockUpdated(userId, authHeader, orderNumber);
                                     }
                                 }
                             }
@@ -606,17 +805,16 @@ public class CheckoutActivity extends AppCompatActivity {
                                 synchronized (updatedCount) {
                                     updatedCount[0]++;
                                     if (updatedCount[0] == items.size()) {
-                                        clearCart(userId, authHeader, orderNumber);
+                                        onStockUpdated(userId, authHeader, orderNumber);
                                     }
                                 }
                             }
                         });
                     } else {
-                        // If fetch fails, still count as processed
                         synchronized (updatedCount) {
                             updatedCount[0]++;
                             if (updatedCount[0] == items.size()) {
-                                clearCart(userId, authHeader, orderNumber);
+                                onStockUpdated(userId, authHeader, orderNumber);
                             }
                         }
                     }
@@ -627,11 +825,20 @@ public class CheckoutActivity extends AppCompatActivity {
                     synchronized (updatedCount) {
                         updatedCount[0]++;
                         if (updatedCount[0] == items.size()) {
-                            clearCart(userId, authHeader, orderNumber);
+                            onStockUpdated(userId, authHeader, orderNumber);
                         }
                     }
                 }
             });
+        }
+    }
+
+    private void onStockUpdated(String userId, String authHeader, String orderNumber) {
+        if (isBuyNowMode) {
+            // Express Buy Now does not wipe the user's Cart
+            sendOrderConfirmationNotification(userId, authHeader, orderNumber);
+        } else {
+            clearCart(userId, authHeader, orderNumber);
         }
     }
 
@@ -653,7 +860,6 @@ public class CheckoutActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable t) {
-                // Even if clearing cart fails, order is placed
                 CartManager.getInstance().getCartItems().clear();
                 sendOrderConfirmationNotification(userId, authHeader, orderNumber);
             }
@@ -713,49 +919,71 @@ public class CheckoutActivity extends AppCompatActivity {
         Intent intent = new Intent(this, SuccessActivity.class);
         intent.putExtra("order_id", orderNumber);
         intent.putExtra("delivery_otp", pendingDeliveryOtp);
+        intent.putExtra("final_amount", pendingFinalAmount);
+        intent.putExtra("order_summary", pendingOrderSummary);
+        intent.putExtra("payment_method", "Cash on Delivery");
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
 
     private void updatePriceDetails() {
-        CartManager manager = CartManager.getInstance();
-        int totalItems = manager.getTotalItemCount();
+        int totalItems = getTotalItemCount();
         int deliveryFee = calculatedDeliveryFee;
-        int totalSelling = manager.getTotalSellingPrice() + deliveryFee;
+        int totalMrp = getTotalMrp();
+        int totalDiscount = getTotalDiscount();
+        int totalSelling = getTotalSellingPrice() + deliveryFee;
+
+        if (tvOrderSummaryCount != null) {
+            tvOrderSummaryCount.setText(totalItems == 1 ? "1 Item" : totalItems + " Items");
+        }
 
         if (tvItemsCount != null) {
             String itemText = totalItems == 1 ? "Price (1 item)" : "Price (" + totalItems + " items)";
             tvItemsCount.setText(itemText);
         }
 
-        tvTotalPriceMrp.setText(PriceUtils.formatPrice(manager.getTotalMrp()));
-        tvTotalDiscount.setText("-" + PriceUtils.formatPrice(manager.getTotalDiscount()));
+        tvTotalPriceMrp.setText(PriceUtils.formatPrice(totalMrp));
+        tvTotalDiscount.setText("-" + PriceUtils.formatPrice(totalDiscount));
 
         if (tvDeliveryChargesLabel != null) {
-            if (calculatedDistanceKm > 0 && manager.hasDeliveryChargeableItem()) {
+            if (isFirstOrderFreeApplied) {
+                tvDeliveryChargesLabel.setText("Delivery Charges (First Order Free)");
+            } else if (calculatedDistanceKm > 0 && hasDeliveryChargeableItem()) {
                 tvDeliveryChargesLabel.setText(String.format(Locale.US, "Delivery Charges (%.1f km)", calculatedDistanceKm));
             } else {
                 tvDeliveryChargesLabel.setText("Delivery Charges");
             }
         }
 
-        if (!manager.hasDeliveryChargeableItem() || deliveryFee == 0) {
+        if (!hasDeliveryChargeableItem() || deliveryFee == 0) {
             tvDeliveryCharges.setText("FREE");
             tvDeliveryCharges.setTextColor(getResources().getColor(R.color.savings_green));
         } else {
             tvDeliveryCharges.setText(PriceUtils.formatPrice(deliveryFee));
-            tvDeliveryCharges.setTextColor(getResources().getColor(android.R.color.black));
+            tvDeliveryCharges.setTextColor(getResources().getColor(R.color.text_primary));
         }
-        
-        tvTotalSellingPrice.setText(PriceUtils.formatPrice(totalSelling));
-        tvSavingsMessage.setText("You will save " + PriceUtils.formatPrice(manager.getTotalDiscount()) + " on this order");
+
+        String formattedTotal = PriceUtils.formatPrice(totalSelling);
+        tvTotalSellingPrice.setText(formattedTotal);
+        if (tvBottomTotal != null) {
+            tvBottomTotal.setText(formattedTotal);
+        }
+
+        if (totalDiscount > 0) {
+            tvSavingsMessage.setVisibility(View.VISIBLE);
+            tvSavingsMessage.setText("You will save " + PriceUtils.formatPrice(totalDiscount) + " on this order");
+        } else {
+            tvSavingsMessage.setVisibility(View.GONE);
+        }
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         fetchUserAddress();
+        fetchStoreDeliveryConfig();
+        fetchFirstOrderEligibility();
     }
 
     private void fetchUserAddress() {
@@ -777,16 +1005,24 @@ public class CheckoutActivity extends AppCompatActivity {
             public void onResponse(Call<List<Map<String, Object>>> call, Response<List<Map<String, Object>>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     Object addressObj = response.body().get(0).get("address");
-                    if (addressObj instanceof Map) {
+                    if (addressObj instanceof Map && !((Map<?, ?>) addressObj).isEmpty()) {
                         Map<String, Object> address = (Map<String, Object>) addressObj;
                         updateAddressUI(address);
+                        return;
                     }
                 }
+                showNoAddressState();
             }
 
             @Override
             public void onFailure(Call<List<Map<String, Object>>> call, Throwable t) {}
         });
+    }
+
+    private void showNoAddressState() {
+        hasSavedAddress = false;
+        if (layoutAddressDetails != null) layoutAddressDetails.setVisibility(View.GONE);
+        if (layoutNoAddress != null) layoutNoAddress.setVisibility(View.VISIBLE);
     }
 
     private void updateAddressUI(Map<String, Object> address) {
@@ -802,10 +1038,21 @@ public class CheckoutActivity extends AppCompatActivity {
                 phone = phone.substring(6).trim();
             }
 
+            if (name == null || name.trim().isEmpty()) {
+                showNoAddressState();
+                return;
+            }
+
+            hasSavedAddress = true;
+            if (layoutAddressDetails != null) layoutAddressDetails.setVisibility(View.VISIBLE);
+            if (layoutNoAddress != null) layoutNoAddress.setVisibility(View.GONE);
+
             ((TextView) findViewById(R.id.tvCustomerName)).setText(name);
-            String fullAddress = house + ", " + road + "\n" + city + ", " + state + " - " + pincode;
+            String fullAddress = (house != null ? house : "") + ", " + (road != null ? road : "")
+                    + "\n" + (city != null ? city : "") + ", " + (state != null ? state : "")
+                    + " - " + (pincode != null ? pincode : "");
             ((TextView) findViewById(R.id.tvAddressLines)).setText(fullAddress);
-            
+
             TextView tvPhoneView = findViewById(R.id.tvPhone);
             tvPhoneView.setText("Phone: " + (phone != null ? phone : ""));
             tvPhoneView.setTag(phone != null ? phone : "");
@@ -828,4 +1075,3 @@ public class CheckoutActivity extends AppCompatActivity {
         }
     }
 }
-

@@ -8,7 +8,7 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="20dp"
+        android:layout_marginTop="18dp"
         android:gravity="center"
         android:orientation="horizontal">
 
@@ -16,41 +16,44 @@
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1"
-            android:background="#ECEEF2" />
+            android:background="#E5E7EB" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginHorizontal="14dp"
-            android:text="or continue with"
-            android:textColor="@color/text_subtitle"
-            android:textSize="12.5sp"
+            android:layout_marginHorizontal="12dp"
+            android:letterSpacing="0.02"
+            android:text="OR CONTINUE WITH"
+            android:textColor="@color/text_hint"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <View
             android:layout_width="0dp"
             android:layout_height="1dp"
             android:layout_weight="1"
-            android:background="#ECEEF2" />
+            android:background="#E5E7EB" />
     </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_google"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
-        android:layout_marginTop="16dp"
+        android:layout_height="50dp"
+        android:layout_marginTop="14dp"
         android:text="Continue with Google"
         android:textAllCaps="false"
         android:textColor="@color/text_primary"
-        android:textSize="15sp"
+        android:textSize="14.5sp"
         android:textStyle="bold"
-        app:backgroundTint="#FAFAFC"
-        app:cornerRadius="16dp"
+        app:backgroundTint="@color/white"
+        app:cornerRadius="14dp"
         app:icon="@drawable/ic_google"
         app:iconGravity="textStart"
         app:iconPadding="10dp"
+        app:iconSize="20dp"
         app:iconTint="@null"
+        app:rippleColor="#14000000"
         app:strokeColor="#E2E5EB"
         app:strokeWidth="1.2dp" />
 

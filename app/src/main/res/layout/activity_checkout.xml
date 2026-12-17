@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/checkout_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F8F9FA">
+    android:background="#F5F6FA">
 
     <!-- Curved Red Gradient Header -->
     <LinearLayout
@@ -46,6 +47,7 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/tvHeaderTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Checkout"
@@ -54,16 +56,44 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvHeaderSubtitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Review delivery, payment &amp; order summary"
+                    android:text="Review items, delivery &amp; payment"
                     android:textColor="#FFE4E0"
                     android:textSize="11.5sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_light_green_pill"
+                android:backgroundTint="#33FFFFFF"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="9dp"
+                android:paddingVertical="4dp">
+
+                <ImageView
+                    android:layout_width="13dp"
+                    android:layout_height="13dp"
+                    android:src="@drawable/ic_verified_quality"
+                    app:tint="@color/white" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="4dp"
+                    android:text="Safe"
+                    android:textColor="@color/white"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 
     <androidx.core.widget.NestedScrollView
+        android:id="@+id/checkoutScrollView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_above="@id/bottomBar"
@@ -93,7 +123,7 @@
                     android:layout_height="wrap_content"
                     android:gravity="center"
                     android:orientation="horizontal"
-                    android:paddingVertical="14dp">
+                    android:paddingVertical="12dp">
 
                     <LinearLayout
                         android:layout_width="wrap_content"
@@ -102,12 +132,12 @@
                         android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:background="@drawable/bg_circle_pastel"
-                            android:backgroundTint="@color/brand_red"
+                            android:backgroundTint="@color/savings_green"
                             android:gravity="center"
-                            android:text="1"
+                            android:text="✓"
                             android:textColor="@color/white"
                             android:textSize="12sp"
                             android:textStyle="bold" />
@@ -115,15 +145,15 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Delivery"
-                            android:textColor="@color/brand_red"
-                            android:textSize="11.5sp"
+                            android:layout_marginTop="3dp"
+                            android:text="Address"
+                            android:textColor="@color/savings_green"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <View
-                        android:layout_width="52dp"
+                        android:layout_width="50dp"
                         android:layout_height="2.5dp"
                         android:layout_marginHorizontal="8dp"
                         android:layout_marginBottom="14dp"
@@ -136,8 +166,8 @@
                         android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:background="@drawable/bg_circle_pastel"
                             android:backgroundTint="@color/brand_red"
                             android:gravity="center"
@@ -149,15 +179,15 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Payment"
+                            android:layout_marginTop="3dp"
+                            android:text="Review &amp; Pay"
                             android:textColor="@color/brand_red"
-                            android:textSize="11.5sp"
+                            android:textSize="11sp"
                             android:textStyle="bold" />
                     </LinearLayout>
 
                     <View
-                        android:layout_width="52dp"
+                        android:layout_width="50dp"
                         android:layout_height="2.5dp"
                         android:layout_marginHorizontal="8dp"
                         android:layout_marginBottom="14dp"
@@ -170,8 +200,8 @@
                         android:orientation="vertical">
 
                         <TextView
-                            android:layout_width="26dp"
-                            android:layout_height="26dp"
+                            android:layout_width="24dp"
+                            android:layout_height="24dp"
                             android:background="@drawable/bg_circle_pastel"
                             android:backgroundTint="#E5E7EB"
                             android:gravity="center"
@@ -183,10 +213,10 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginTop="4dp"
-                            android:text="Success"
+                            android:layout_marginTop="3dp"
+                            android:text="Confirmed"
                             android:textColor="@color/text_subtitle"
-                            android:textSize="11.5sp" />
+                            android:textSize="11sp" />
                     </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -213,14 +243,28 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content">
 
-                        <TextView
+                        <LinearLayout
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:layout_centerVertical="true"
-                            android:text="Delivery Address"
-                            android:textColor="@color/text_primary"
-                            android:textSize="15.5sp"
-                            android:textStyle="bold" />
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ImageView
+                                android:layout_width="18dp"
+                                android:layout_height="18dp"
+                                android:src="@drawable/ic_location"
+                                app:tint="@color/brand_red" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="6dp"
+                                android:text="Delivery Address"
+                                android:textColor="@color/text_primary"
+                                android:textSize="15.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/btnChangeAddress"
@@ -242,34 +286,186 @@
                         android:layout_marginVertical="10dp"
                         android:background="#F0F2F5" />
 
-                    <TextView
-                        android:id="@+id/tvCustomerName"
-                        android:layout_width="wrap_content"
+                    <!-- Address Details -->
+                    <LinearLayout
+                        android:id="@+id/layoutAddressDetails"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Prabal Mishra"
-                        android:textColor="@color/text_primary"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
+                        android:orientation="vertical">
 
-                    <TextView
-                        android:id="@+id/tvAddressLines"
-                        android:layout_width="wrap_content"
+                        <TextView
+                            android:id="@+id/tvCustomerName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Customer Name"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15sp"
+                            android:textStyle="bold"
+                            tools:text="Aarav Sharma" />
+
+                        <TextView
+                            android:id="@+id/tvAddressLines"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:lineSpacingExtra="3dp"
+                            android:text="Loading saved delivery address..."
+                            android:textColor="@color/text_subtitle"
+                            android:textSize="13.5sp"
+                            tools:text="Civil Lines, Near Main Market\nLucknow, Uttar Pradesh - 226001" />
+
+                        <TextView
+                            android:id="@+id/tvPhone"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="Phone: -"
+                            android:textColor="@color/text_primary"
+                            android:textSize="13sp"
+                            android:textStyle="bold"
+                            tools:text="Phone: +91 9876543210" />
+                    </LinearLayout>
+
+                    <!-- Empty Address Prompt -->
+                    <LinearLayout
+                        android:id="@+id/layoutNoAddress"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_rounded_card"
+                        android:backgroundTint="#FFF5F5"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp"
+                        android:visibility="gone">
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="No delivery address saved"
+                                android:textColor="@color/brand_red"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Add your address to place this order"
+                                android:textColor="@color/text_subtitle"
+                                android:textSize="12sp" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnAddAddress"
+                            android:layout_width="wrap_content"
+                            android:layout_height="38dp"
+                            android:text="Add"
+                            android:textAllCaps="false"
+                            android:textColor="@color/white"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            app:backgroundTint="@color/brand_red"
+                            app:cornerRadius="10dp" />
+                    </LinearLayout>
+
+                    <!-- Delivery ETA Pill -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_rounded_card"
+                        android:backgroundTint="#FFFBEB"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="12dp"
+                        android:paddingVertical="9dp">
+
+                        <ImageView
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:src="@drawable/ic_bolt"
+                            app:tint="#D97706" />
+
+                        <TextView
+                            android:id="@+id/tvDeliveryEta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="Express Delivery within 24 Hours"
+                            android:textColor="#92400E"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Order Items Summary Card -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardOrderSummary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
+                android:layout_marginTop="12dp"
+                app:cardBackgroundColor="@color/white"
+                app:cardCornerRadius="18dp"
+                app:cardElevation="1dp"
+                app:strokeColor="#ECEEF2"
+                app:strokeWidth="1dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <RelativeLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_centerVertical="true"
+                            android:text="Order Summary"
+                            android:textColor="@color/text_primary"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvOrderSummaryCount"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_alignParentEnd="true"
+                            android:background="@drawable/bg_light_green_pill"
+                            android:backgroundTint="#F3F4F6"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="3dp"
+                            android:textColor="@color/text_primary"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold"
+                            tools:text="1 Item" />
+                    </RelativeLayout>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:layout_marginTop="10dp"
+                        android:background="#F0F2F5" />
+
+                    <androidx.recyclerview.widget.RecyclerView
+                        android:id="@+id/rvCheckoutItems"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:lineSpacingExtra="3dp"
-                        android:text="Near Bus Stand, Civil Lines\nMau, Uttar Pradesh - 275101"
-                        android:textColor="@color/text_subtitle"
-                        android:textSize="13.5sp" />
-
-                    <TextView
-                        android:id="@+id/tvPhone"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="6dp"
-                        android:text="Phone: +91 9876543210"
-                        android:textColor="@color/text_primary"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:nestedScrollingEnabled="false"
+                        tools:itemCount="1"
+                        tools:listitem="@layout/item_checkout_product" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
@@ -294,13 +490,14 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Payment Options"
+                        android:text="Payment Method"
                         android:textColor="@color/text_primary"
                         android:textSize="15.5sp"
                         android:textStyle="bold" />
 
                     <!-- COD Option -->
                     <LinearLayout
+                        android:id="@+id/cardCodOption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
@@ -334,7 +531,7 @@
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="1dp"
-                                android:text="Pay easily when you receive your order"
+                                android:text="Pay via Cash or UPI QR at your doorstep"
                                 android:textColor="@color/text_subtitle"
                                 android:textSize="12sp" />
                         </LinearLayout>
@@ -345,7 +542,7 @@
                             android:background="@drawable/bg_light_green_pill"
                             android:paddingHorizontal="8dp"
                             android:paddingVertical="3dp"
-                            android:text="Active"
+                            android:text="Selected"
                             android:textColor="@color/savings_green"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -353,10 +550,11 @@
 
                     <!-- UPI Option (Coming Soon) -->
                     <LinearLayout
+                        android:id="@+id/cardUpiOption"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
-                        android:alpha="0.7"
+                        android:alpha="0.72"
                         android:background="@drawable/bg_quantity_selector"
                         android:gravity="center_vertical"
                         android:orientation="horizontal"
@@ -378,7 +576,7 @@
                             <TextView
                                 android:layout_width="wrap_content"
                                 android:layout_height="wrap_content"
-                                android:text="Pay Online using UPI"
+                                android:text="Pay Online using UPI / Cards"
                                 android:textColor="@color/text_subtitle"
                                 android:textSize="14sp"
                                 android:textStyle="bold" />
@@ -393,11 +591,35 @@
                                 android:textStyle="bold" />
                         </LinearLayout>
                     </LinearLayout>
+
+                    <!-- Trust Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:src="@drawable/ic_verified"
+                            app:tint="@color/savings_green" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="6dp"
+                            android:text="100% Genuine Products • 7-Day Easy Replacement"
+                            android:textColor="@color/text_subtitle"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
             <!-- Price Details -->
             <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardPriceDetails"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="16dp"
@@ -459,7 +681,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Discount"
+                            android:text="Product Discount"
                             android:textColor="@color/text_subtitle"
                             android:textSize="14sp" />
 
@@ -500,9 +722,10 @@
 
                     <View
                         android:layout_width="match_parent"
-                        android:layout_height="1dp"
+                        android:layout_height="3dp"
                         android:layout_marginVertical="12dp"
-                        android:background="#F0F2F5" />
+                        android:background="@drawable/bg_dashed_divider"
+                        android:layerType="software" />
 
                     <RelativeLayout
                         android:layout_width="match_parent"
@@ -511,7 +734,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Total Amount"
+                            android:text="Total Payable"
                             android:textColor="@color/text_primary"
                             android:textSize="17sp"
                             android:textStyle="bold" />
@@ -544,27 +767,116 @@
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 
-    <!-- Bottom Bar -->
+    <!-- Sticky Bottom Checkout Bar -->
     <LinearLayout
         android:id="@+id/bottomBar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_alignParentBottom="true"
         android:background="@color/white"
-        android:elevation="10dp"
-        android:orientation="vertical"
-        android:padding="14dp">
+        android:elevation="12dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
 
-        <android.widget.Button
+        <LinearLayout
+            android:id="@+id/layoutBottomPriceInfo"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="0.9"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvBottomTotal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="₹3,098"
+                android:textColor="@color/text_primary"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvViewPriceBreakup"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="View price details"
+                android:textColor="@color/brand_red"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnContinue"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="52dp"
-            android:background="@drawable/bg_red_button"
+            android:layout_weight="1.25"
             android:text="Place Order"
             android:textAllCaps="false"
             android:textColor="@color/white"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:textSize="15.5sp"
+            android:textStyle="bold"
+            app:backgroundTint="@color/brand_red"
+            app:cornerRadius="16dp"
+            app:icon="@drawable/ic_check_circle"
+            app:iconGravity="textStart"
+            app:iconPadding="8dp"
+            app:iconSize="18dp"
+            app:iconTint="@color/white" />
     </LinearLayout>
+
+    <!-- Processing Order Overlay -->
+    <FrameLayout
+        android:id="@+id/layoutOrderProcessing"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#80000000"
+        android:clickable="true"
+        android:elevation="20dp"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="270dp"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            app:cardBackgroundColor="@color/white"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="8dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <ProgressBar
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:indeterminateTint="@color/brand_red" />
+
+                <TextView
+                    android:id="@+id/tvProcessingStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center"
+                    android:text="Verifying delivery location..."
+                    android:textColor="@color/text_primary"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Please wait a moment"
+                    android:textColor="@color/text_subtitle"
+                    android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
 </RelativeLayout>

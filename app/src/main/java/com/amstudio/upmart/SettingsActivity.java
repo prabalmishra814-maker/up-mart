@@ -8,7 +8,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.widget.TextView;
-import android.widget.Toast;
 import androidx.activity.EdgeToEdge;
 import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
@@ -56,20 +55,43 @@ public class SettingsActivity extends AppCompatActivity {
         // About & Legal
         View rowAboutApp = findViewById(R.id.row_about_app);
         if (rowAboutApp != null) {
-            setupRow(rowAboutApp, "About App", "Know more about UP Mart", R.drawable.ic_info, R.color.divider_color, R.color.text_subtitle);
-            rowAboutApp.setOnClickListener(v -> openUrlOrToast(aboutUrl));
+            setupRow(rowAboutApp, "About App", "Know more about UP Mart", R.drawable.ic_info, R.color.brand_red_light, R.color.brand_red);
+            rowAboutApp.setOnClickListener(v -> openUrlOrFallback(
+                    aboutUrl,
+                    "About UP Mart",
+                    "UP Mart is your fast local shopping companion by AM Studio for groceries, snacks, daily essentials, and more.\n\n• Fast local delivery\n• Fresh products & transparent pricing\n• Support: support@upmart.com"
+            ));
         }
 
         View rowTerms = findViewById(R.id.row_terms);
         if (rowTerms != null) {
-            setupRow(rowTerms, "Terms & Conditions", "Read our terms and conditions", R.drawable.ic_description, R.color.cat_electronics_bg, R.color.accent_blue);
-            rowTerms.setOnClickListener(v -> openUrlOrToast(termsUrl));
+            setupRow(rowTerms, "Terms & Conditions", "Read our terms and conditions", R.drawable.ic_description, R.color.brand_red_light, R.color.brand_red);
+            rowTerms.setOnClickListener(v -> openUrlOrFallback(
+                    termsUrl,
+                    "Terms & Conditions",
+                    "By using UP Mart, you agree to provide accurate delivery details, pay applicable order and delivery charges, and follow our 7-day replacement/cancellation policies for eligible items.\n\nFor assistance, contact support@upmart.com."
+            ));
         }
 
         View rowPrivacy = findViewById(R.id.row_privacy_policy);
         if (rowPrivacy != null) {
             setupRow(rowPrivacy, "Privacy Policy", "Read our privacy policy", R.drawable.ic_privacy, R.color.cat_men_bg, R.color.status_delivered);
-            rowPrivacy.setOnClickListener(v -> openUrlOrToast(privacyUrl));
+            rowPrivacy.setOnClickListener(v -> openUrlOrFallback(
+                    privacyUrl,
+                    "Privacy Policy",
+                    "UP Mart respects your privacy. We only collect account details (name, email, phone) and delivery location/address needed to fulfill your orders and keep your account secure.\n\nWe never sell your personal data. Questions: support@upmart.com."
+            ));
+        }
+
+        TextView tvAppVersion = findViewById(R.id.tv_app_version);
+        if (tvAppVersion != null) {
+            try {
+                String versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+                if (versionName != null && !versionName.isEmpty()) {
+                    tvAppVersion.setText(getString(R.string.app_version_format, versionName));
+                }
+            } catch (Exception ignored) {
+            }
         }
 
         // Logout
@@ -107,16 +129,19 @@ public class SettingsActivity extends AppCompatActivity {
         }
     }
 
-    private void openUrlOrToast(String url) {
-        if (url != null && !url.isEmpty() && !"null".equals(url)) {
+    private void openUrlOrFallback(String url, String fallbackTitle, String fallbackMessage) {
+        if (url != null && !url.trim().isEmpty() && !"null".equalsIgnoreCase(url.trim())) {
             try {
-                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
-            } catch (Exception e) {
-                Toast.makeText(this, "Unable to open link", Toast.LENGTH_SHORT).show();
+                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim())));
+                return;
+            } catch (Exception ignored) {
             }
-        } else {
-            Toast.makeText(this, "URL not available", Toast.LENGTH_SHORT).show();
         }
+        new AlertDialog.Builder(this)
+                .setTitle(fallbackTitle)
+                .setMessage(fallbackMessage)
+                .setPositiveButton("OK", null)
+                .show();
     }
 
     private void fetchAppConfig() {
@@ -131,9 +156,18 @@ public class SettingsActivity extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     Map<String, Object> config = response.body().get(0);
-                    if (config.containsKey("about_url")) aboutUrl = String.valueOf(config.get("about_url"));
-                    if (config.containsKey("terms_conditions_url")) termsUrl = String.valueOf(config.get("terms_conditions_url"));
-                    if (config.containsKey("privacy_policy_url")) privacyUrl = String.valueOf(config.get("privacy_policy_url"));
+                    if (config.get("about_url") != null) {
+                        String val = String.valueOf(config.get("about_url")).trim();
+                        if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) aboutUrl = val;
+                    }
+                    if (config.get("terms_conditions_url") != null) {
+                        String val = String.valueOf(config.get("terms_conditions_url")).trim();
+                        if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) termsUrl = val;
+                    }
+                    if (config.get("privacy_policy_url") != null) {
+                        String val = String.valueOf(config.get("privacy_policy_url")).trim();
+                        if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) privacyUrl = val;
+                    }
                 }
             }
 

@@ -28,6 +28,7 @@ import android.widget.Toast;
 
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.SystemBarStyle;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AlertDialog;
@@ -42,6 +43,7 @@ import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.credentials.exceptions.NoCredentialException;
 
 import com.amstudio.upmart.api.SessionManager;
@@ -72,6 +74,8 @@ public class AuthActivity extends AppCompatActivity {
     private TextView tvTitle, tvSubtitle;
     private LinearLayout loginContainer, registerContainer;
     private TextView tvFooterLogin, tvFooterRegister, tvLoginTerms, tvForgotPassword;
+    private TextView tabLogin, tabRegister;
+    private View authHeroHeader;
     private CheckBox cbTerms;
     private View btnLogin, btnRegister, btnGoogle;
 
@@ -89,7 +93,11 @@ public class AuthActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        EdgeToEdge.enable(this);
+        EdgeToEdge.enable(
+                this,
+                SystemBarStyle.dark(Color.TRANSPARENT),
+                SystemBarStyle.light(Color.parseColor("#F4F5F7"), Color.parseColor("#F4F5F7"))
+        );
 
         sessionManager = new SessionManager(this);
 
@@ -104,11 +112,29 @@ public class AuthActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_auth);
 
+        if (getWindow() != null) {
+            WindowInsetsControllerCompat controller =
+                    new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+            controller.setAppearanceLightStatusBars(false);
+            controller.setAppearanceLightNavigationBars(true);
+        }
+
         View root = findViewById(R.id.auth_root);
+        authHeroHeader = findViewById(R.id.auth_hero_header);
+        final int baseHeroTopPadding = authHeroHeader != null ? authHeroHeader.getPaddingTop() : 0;
 
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom);
+            Insets ime = insets.getInsets(WindowInsetsCompat.Type.ime());
+            if (authHeroHeader != null) {
+                authHeroHeader.setPadding(
+                        authHeroHeader.getPaddingLeft(),
+                        baseHeroTopPadding + systemBars.top,
+                        authHeroHeader.getPaddingRight(),
+                        authHeroHeader.getPaddingBottom()
+                );
+            }
+            v.setPadding(systemBars.left, 0, systemBars.right, Math.max(systemBars.bottom, ime.bottom));
             return insets;
         });
 
@@ -142,9 +168,15 @@ public class AuthActivity extends AppCompatActivity {
             public void onResponse(@NonNull Call<List<Map<String, Object>>> call, @NonNull Response<List<Map<String, Object>>> response) {
                 if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
                     Map<String, Object> config = response.body().get(0);
-                    if (config.containsKey("terms_conditions_url")) termsUrl = String.valueOf(config.get("terms_conditions_url"));
-                    if (config.containsKey("privacy_policy_url")) privacyUrl = String.valueOf(config.get("privacy_policy_url"));
-                    setupSpannables(); // Re-setup to ensure links are ready (optional but safe)
+                    if (config.get("terms_conditions_url") != null) {
+                        String val = String.valueOf(config.get("terms_conditions_url")).trim();
+                        if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) termsUrl = val;
+                    }
+                    if (config.get("privacy_policy_url") != null) {
+                        String val = String.valueOf(config.get("privacy_policy_url")).trim();
+                        if (!val.isEmpty() && !"null".equalsIgnoreCase(val)) privacyUrl = val;
+                    }
+                    setupSpannables(); // Re-setup to ensure links are ready
                 }
             }
             @Override
@@ -165,6 +197,8 @@ public class AuthActivity extends AppCompatActivity {
         btnRegister = findViewById(R.id.btn_register);
         btnGoogle = findViewById(R.id.btn_google);
         tvForgotPassword = findViewById(R.id.tv_forgot_password);
+        tabLogin = findViewById(R.id.tab_login);
+        tabRegister = findViewById(R.id.tab_register);
 
         // Initialize Input fields
         etLoginEmail = findViewById(R.id.et_login_email);
@@ -178,6 +212,8 @@ public class AuthActivity extends AppCompatActivity {
         btnRegister.setOnClickListener(v -> handleRegister());
         btnGoogle.setOnClickListener(v -> handleGoogleLogin());
         tvForgotPassword.setOnClickListener(v -> handleForgotPassword());
+        if (tabLogin != null) tabLogin.setOnClickListener(v -> showLogin());
+        if (tabRegister != null) tabRegister.setOnClickListener(v -> showRegister());
 
     }
 
@@ -200,6 +236,8 @@ public class AuthActivity extends AppCompatActivity {
         if (btnRegister != null) btnRegister.setEnabled(!isLoading);
         if (btnGoogle != null) btnGoogle.setEnabled(!isLoading);
         if (tvForgotPassword != null) tvForgotPassword.setEnabled(!isLoading);
+        if (tabLogin != null) tabLogin.setEnabled(!isLoading);
+        if (tabRegister != null) tabRegister.setEnabled(!isLoading);
 
         if (isLoading) {
             showLoadingDialog(loadingText);
@@ -437,7 +475,7 @@ public class AuthActivity extends AppCompatActivity {
             return;
         }
 
-        setAuthLoadingState(true, btnLogin, "Logging in...", "Login");
+        setAuthLoadingState(true, btnLogin, "Signing in...", "Sign In");
         String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
         AuthModels.LoginRequest request = new AuthModels.LoginRequest(email, password);
 
@@ -472,7 +510,7 @@ public class AuthActivity extends AppCompatActivity {
                             Toast.makeText(AuthActivity.this, "Welcome back, " + name + "!", Toast.LENGTH_SHORT).show();
                             syncUserToDatabase(userId, name, profileUrl, authResponse.accessToken);
                         } else {
-                            setAuthLoadingState(false, btnLogin, "", "Login");
+                            setAuthLoadingState(false, btnLogin, "", "Sign In");
                             String errorMsg = parseError(response);
                             Toast.makeText(AuthActivity.this, errorMsg, Toast.LENGTH_LONG).show();
                         }
@@ -480,7 +518,7 @@ public class AuthActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(@NonNull Call<AuthModels.AuthResponse> call, @NonNull Throwable t) {
-                        setAuthLoadingState(false, btnLogin, "", "Login");
+                        setAuthLoadingState(false, btnLogin, "", "Sign In");
                         Toast.makeText(AuthActivity.this, "Error: " + t.getLocalizedMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -959,7 +997,7 @@ public class AuthActivity extends AppCompatActivity {
             return;
         }
 
-        setAuthLoadingState(true, btnRegister, "Creating account...", "Register");
+        setAuthLoadingState(true, btnRegister, "Creating account...", "Create Account");
         String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
         AuthModels.SignUpRequest request = new AuthModels.SignUpRequest(email, password, name);
         SupabaseClient.getAuthService().signUp(SupabaseClient.SUPABASE_ANON_KEY, authHeader, request)
@@ -992,12 +1030,12 @@ public class AuthActivity extends AppCompatActivity {
                                 syncUserToDatabase(userId, userName, profileUrl, authResponse.accessToken);
                                 Toast.makeText(AuthActivity.this, "Welcome! Account created successfully.", Toast.LENGTH_SHORT).show();
                             } else {
-                                setAuthLoadingState(false, btnRegister, "", "Register");
+                                setAuthLoadingState(false, btnRegister, "", "Create Account");
                                 Toast.makeText(AuthActivity.this, "Account created! Please verify the confirmation link sent to your email before logging in.", Toast.LENGTH_LONG).show();
                                 showLogin();
                             }
                         } else {
-                            setAuthLoadingState(false, btnRegister, "", "Register");
+                            setAuthLoadingState(false, btnRegister, "", "Create Account");
                             String errorMsg = parseError(response);
                             Toast.makeText(AuthActivity.this, errorMsg, Toast.LENGTH_LONG).show();
                         }
@@ -1005,7 +1043,7 @@ public class AuthActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(@NonNull Call<AuthModels.AuthResponse> call, @NonNull Throwable t) {
-                        setAuthLoadingState(false, btnRegister, "", "Register");
+                        setAuthLoadingState(false, btnRegister, "", "Create Account");
                         Toast.makeText(AuthActivity.this, "Error: " + t.getLocalizedMessage(), Toast.LENGTH_LONG).show();
                     }
                 });
@@ -1046,10 +1084,10 @@ public class AuthActivity extends AppCompatActivity {
 
     private void setupSpannables() {
         // Footer Login
-        setupClickableFooter(tvFooterLogin, "Don't have an account? Register", "Register", this::showRegister);
+        setupClickableFooter(tvFooterLogin, "Don't have an account? Create Account", "Create Account", this::showRegister);
 
         // Footer Register
-        setupClickableFooter(tvFooterRegister, "Already have an account? Login", "Login", this::showLogin);
+        setupClickableFooter(tvFooterRegister, "Already have an account? Sign In", "Sign In", this::showLogin);
 
         // Login Page Terms Notice
         String loginTermsText = "By logging in, you agree to our Terms & Conditions and Privacy Policy";
@@ -1103,12 +1141,22 @@ public class AuthActivity extends AppCompatActivity {
         ClickableSpan clickableSpan = new ClickableSpan() {
             @Override
             public void onClick(@NonNull View widget) {
-                if (url != null && !url.isEmpty()) {
-                    Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
-                    startActivity(intent);
-                } else {
-                    Toast.makeText(AuthActivity.this, "Link not available", Toast.LENGTH_SHORT).show();
+                if (url != null && !url.trim().isEmpty() && !"null".equalsIgnoreCase(url.trim())) {
+                    try {
+                        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url.trim()));
+                        startActivity(intent);
+                        return;
+                    } catch (Exception ignored) {
+                    }
                 }
+                String msg = "Privacy Policy".equals(linkText)
+                        ? "UP Mart only collects account and delivery information required to process and deliver your orders safely. Contact: support@upmart.com."
+                        : "By creating an account or signing in to UP Mart, you agree to provide accurate delivery information and follow our order and replacement terms. Contact: support@upmart.com.";
+                new AlertDialog.Builder(AuthActivity.this)
+                        .setTitle(linkText)
+                        .setMessage(msg)
+                        .setPositiveButton("OK", null)
+                        .show();
             }
             @Override
             public void updateDrawState(@NonNull TextPaint ds) {
@@ -1126,11 +1174,14 @@ public class AuthActivity extends AppCompatActivity {
 
         applyTransition(Gravity.START);
 
-        tvTitle.setText("Login");
-        tvSubtitle.setText("Welcome back! Please login\nto continue");
+        tvTitle.setText("Welcome Back");
+        tvSubtitle.setText("Sign in to shop groceries,\nelectronics & daily essentials");
 
         loginContainer.setVisibility(View.VISIBLE);
         registerContainer.setVisibility(View.GONE);
+        if (tvFooterLogin != null) tvFooterLogin.setVisibility(View.VISIBLE);
+        if (tvFooterRegister != null) tvFooterRegister.setVisibility(View.GONE);
+        updateAuthTabs(true);
     }
 
     private void showRegister() {
@@ -1138,11 +1189,39 @@ public class AuthActivity extends AppCompatActivity {
 
         applyTransition(Gravity.END);
 
-        tvTitle.setText("Register");
-        tvSubtitle.setText("Create your account to\nget started");
+        tvTitle.setText("Create Account");
+        tvSubtitle.setText("Join UP Mart for fast local\ndelivery & exclusive deals");
 
         loginContainer.setVisibility(View.GONE);
         registerContainer.setVisibility(View.VISIBLE);
+        if (tvFooterLogin != null) tvFooterLogin.setVisibility(View.GONE);
+        if (tvFooterRegister != null) tvFooterRegister.setVisibility(View.VISIBLE);
+        updateAuthTabs(false);
+    }
+
+    private void updateAuthTabs(boolean isLoginSelected) {
+        if (tabLogin == null || tabRegister == null) return;
+        float selectedElevation = getResources().getDisplayMetrics().density;
+        int selectedColor = ContextCompat.getColor(this, R.color.brand_red);
+        int unselectedColor = ContextCompat.getColor(this, R.color.text_subtitle);
+
+        if (isLoginSelected) {
+            tabLogin.setBackgroundResource(R.drawable.bg_auth_tab_selected);
+            tabLogin.setTextColor(selectedColor);
+            tabLogin.setElevation(selectedElevation);
+
+            tabRegister.setBackgroundColor(Color.TRANSPARENT);
+            tabRegister.setTextColor(unselectedColor);
+            tabRegister.setElevation(0f);
+        } else {
+            tabRegister.setBackgroundResource(R.drawable.bg_auth_tab_selected);
+            tabRegister.setTextColor(selectedColor);
+            tabRegister.setElevation(selectedElevation);
+
+            tabLogin.setBackgroundColor(Color.TRANSPARENT);
+            tabLogin.setTextColor(unselectedColor);
+            tabLogin.setElevation(0f);
+        }
     }
 
     private void applyTransition(int gravity) {

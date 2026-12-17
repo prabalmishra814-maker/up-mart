@@ -1,10 +1,12 @@
 package com.amstudio.upmart;
 
 import android.content.Context;
+import android.graphics.Typeface;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.util.TypedValue;
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.EditText;
@@ -15,17 +17,21 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 import com.amstudio.upmart.api.SessionManager;
 import com.amstudio.upmart.api.SupabaseClient;
 import com.amstudio.upmart.models.ProductModel;
 import com.amstudio.upmart.models.WishlistModel;
+import com.amstudio.upmart.utils.DataCache;
+import com.amstudio.upmart.utils.ProductSearchHelper;
 import com.amstudio.upmart.utils.StatusBarUtils;
 import com.facebook.shimmer.ShimmerFrameLayout;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import retrofit2.Call;
@@ -38,6 +44,8 @@ public class SearchActivity extends AppCompatActivity {
     private EditText etSearch;
     private ImageView ivClear, ivMic;
     private TextView tvSearchTitle;
+    private View hsvSearchTags;
+    private LinearLayout llSearchTags;
     private RecyclerView rvResults;
     private LinearLayout emptyState;
     private ProductAdapter adapter;
@@ -56,7 +64,20 @@ public class SearchActivity extends AppCompatActivity {
         initViews();
         setupRecyclerView();
         setupSearchLogic();
-        
+
+        if (DataCache.getInstance().hasProducts()) {
+            suggestionList.clear();
+            suggestionList.addAll(DataCache.getInstance().getProducts());
+        }
+
+        String initialQuery = getIntent() != null ? getIntent().getStringExtra("initial_query") : null;
+        if (initialQuery != null && !initialQuery.trim().isEmpty()) {
+            etSearch.setText(initialQuery.trim());
+            etSearch.setSelection(initialQuery.trim().length());
+        } else if (!suggestionList.isEmpty()) {
+            showSuggestions();
+        }
+
         fetchCartProductIds();
         fetchWishlistProductIds();
         fetchSuggestions();
@@ -66,7 +87,7 @@ public class SearchActivity extends AppCompatActivity {
             etSearch.requestFocus();
             InputMethodManager imm = (InputMethodManager) getSystemService(Context.INPUT_METHOD_SERVICE);
             if (imm != null) {
-                imm.showSoftInput(etSearch, InputMethodManager.SHOW_IMPLICIT);
+                imm.showSoftInput(etSearch, 0);
             }
         }, 300); // Delay for transition to complete
     }
@@ -77,6 +98,8 @@ public class SearchActivity extends AppCompatActivity {
         ivClear = findViewById(R.id.iv_clear);
         ivMic = findViewById(R.id.iv_mic);
         tvSearchTitle = findViewById(R.id.tv_search_title);
+        hsvSearchTags = findViewById(R.id.hsv_search_tags);
+        llSearchTags = findViewById(R.id.ll_search_tags);
         rvResults = findViewById(R.id.rv_search_results);
         emptyState = findViewById(R.id.empty_state);
 
@@ -144,12 +167,12 @@ public class SearchActivity extends AppCompatActivity {
     private void fetchSuggestions() {
         String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
         ShimmerFrameLayout shimmer = findViewById(R.id.shimmer_search);
-        
-        if (shimmer != null) {
+
+        if (suggestionList.isEmpty() && shimmer != null) {
             shimmer.setVisibility(View.VISIBLE);
             shimmer.startShimmer();
+            rvResults.setVisibility(View.GONE);
         }
-        rvResults.setVisibility(View.GONE);
 
         SupabaseClient.getApiService().fetchProducts(
                 SupabaseClient.SUPABASE_ANON_KEY,
@@ -167,8 +190,12 @@ public class SearchActivity extends AppCompatActivity {
                 if (response.isSuccessful() && response.body() != null) {
                     suggestionList.clear();
                     suggestionList.addAll(response.body());
-                    if (etSearch.getText().toString().trim().isEmpty()) {
+                    DataCache.getInstance().setProducts(response.body());
+                    String currentQuery = etSearch.getText().toString().trim();
+                    if (currentQuery.isEmpty()) {
                         showSuggestions();
+                    } else {
+                        searchProducts(currentQuery);
                     }
                 }
             }
@@ -184,6 +211,7 @@ public class SearchActivity extends AppCompatActivity {
     }
 
     private void showSuggestions() {
+        if (hsvSearchTags != null) hsvSearchTags.setVisibility(View.GONE);
         productList.clear();
         productList.addAll(suggestionList);
         adapter.notifyDataSetChanged();
@@ -198,49 +226,67 @@ public class SearchActivity extends AppCompatActivity {
     }
 
     private void searchProducts(String query) {
-        String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
-        ShimmerFrameLayout shimmer = findViewById(R.id.shimmer_search);
-        
-        if (shimmer != null) {
-            shimmer.setVisibility(View.VISIBLE);
-            shimmer.startShimmer();
+        if (suggestionList.isEmpty()) {
+            fetchSuggestions();
+            return;
         }
-        rvResults.setVisibility(View.GONE);
-        
-        SupabaseClient.getApiService().searchProducts(
-                SupabaseClient.SUPABASE_ANON_KEY,
-                authHeader,
-                "*",
-                "ilike.*" + query + "*"
-        ).enqueue(new Callback<List<ProductModel>>() {
-            @Override
-            public void onResponse(@NonNull Call<List<ProductModel>> call, @NonNull Response<List<ProductModel>> response) {
-                if (shimmer != null) {
-                    shimmer.stopShimmer();
-                    shimmer.setVisibility(View.GONE);
+
+        ProductSearchHelper.SearchResult result = ProductSearchHelper.search(suggestionList, query);
+        productList.clear();
+        productList.addAll(result.products);
+        adapter.notifyDataSetChanged();
+        renderSearchTags(result.relatedTags);
+
+        if (productList.isEmpty()) {
+            rvResults.setVisibility(View.GONE);
+            emptyState.setVisibility(View.VISIBLE);
+            tvSearchTitle.setVisibility(View.GONE);
+        } else {
+            rvResults.setVisibility(View.VISIBLE);
+            emptyState.setVisibility(View.GONE);
+            tvSearchTitle.setVisibility(View.VISIBLE);
+            tvSearchTitle.setText(String.format(Locale.getDefault(), "%d matching & related items", productList.size()));
+        }
+    }
+
+    private void renderSearchTags(List<String> tags) {
+        if (llSearchTags == null || hsvSearchTags == null) return;
+        llSearchTags.removeAllViews();
+        if (tags == null || tags.isEmpty()) {
+            hsvSearchTags.setVisibility(View.GONE);
+            return;
+        }
+
+        hsvSearchTags.setVisibility(View.VISIBLE);
+        float density = getResources().getDisplayMetrics().density;
+        int padH = (int) (12 * density);
+        int padV = (int) (6 * density);
+        int marginEnd = (int) (8 * density);
+
+        for (String tag : tags) {
+            TextView pill = new TextView(this);
+            pill.setText(tag);
+            pill.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            pill.setTextColor(ContextCompat.getColor(this, R.color.brand_red));
+            pill.setTypeface(null, Typeface.BOLD);
+            pill.setBackgroundResource(R.drawable.bg_filter_chip_selected);
+            pill.setPadding(padH, padV, padH, padV);
+
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+            );
+            lp.setMarginEnd(marginEnd);
+            pill.setLayoutParams(lp);
+
+            pill.setOnClickListener(v -> {
+                if (etSearch != null) {
+                    etSearch.setText(tag);
+                    etSearch.setSelection(tag.length());
                 }
-                rvResults.setVisibility(View.VISIBLE);
-                
-                if (response.isSuccessful() && response.body() != null) {
-                    productList.clear();
-                    productList.addAll(response.body());
-                    adapter.notifyDataSetChanged();
-                    
-                    if (productList.isEmpty()) {
-                        emptyState.setVisibility(View.VISIBLE);
-                        tvSearchTitle.setVisibility(View.GONE);
-                    }
-                }
-            }
-            @Override
-            public void onFailure(@NonNull Call<List<ProductModel>> call, @NonNull Throwable t) {
-                if (shimmer != null) {
-                    shimmer.stopShimmer();
-                    shimmer.setVisibility(View.GONE);
-                }
-                rvResults.setVisibility(View.VISIBLE);
-            }
-        });
+            });
+            llSearchTags.addView(pill);
+        }
     }
 
     private void fetchCartProductIds() {

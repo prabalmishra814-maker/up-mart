@@ -27,6 +27,7 @@
 
 # Keep Models (Crucial for JSON parsing)
 -keep class com.amstudio.upmart.models.** { *; }
+-keep class com.amstudio.upmart.chat.models.** { *; }
 
 # OkHttp
 -dontwarn okhttp3.**
@@ -53,4 +54,10 @@
 -dontwarn com.google.android.libraries.identity.googleid.**
 -keep class com.google.android.gms.** { *; }
 -dontwarn com.google.android.gms.**
+
+# ZEGOCLOUD ZIM SDK
+-keep class im.zego.** { *; }
+-dontwarn im.zego.**
+-keep class com.zego.** { *; }
+-dontwarn com.zego.**
 

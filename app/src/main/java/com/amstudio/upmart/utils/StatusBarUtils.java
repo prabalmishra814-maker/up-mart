@@ -57,16 +57,23 @@ public class StatusBarUtils {
      * Call after setContentView(...) when using a status_bar_bg view at the top of the layout.
      */
     public static void applyRedStatusBar(ComponentActivity activity, int rootId, int statusBarBgId) {
+        int red = ContextCompat.getColor(activity, R.color.brand_red);
+        applyColoredStatusBar(activity, rootId, statusBarBgId, red);
+    }
+
+    /**
+     * Configures the activity with a custom dark-tinted status bar (white icons) and white navigation bar (dark icons).
+     */
+    public static void applyColoredStatusBar(ComponentActivity activity, int rootId, int statusBarBgId, int statusBarColor) {
         EdgeToEdge.enable(
             activity,
             SystemBarStyle.dark(Color.TRANSPARENT),
             SystemBarStyle.light(Color.WHITE, Color.WHITE)
         );
 
-        int red = ContextCompat.getColor(activity, R.color.brand_red);
         Window window = activity.getWindow();
         if (window != null) {
-            window.setStatusBarColor(red);
+            window.setStatusBarColor(statusBarColor);
             window.setNavigationBarColor(Color.WHITE);
             WindowInsetsControllerCompat controller =
                 new WindowInsetsControllerCompat(window, window.getDecorView());
@@ -80,6 +87,7 @@ public class StatusBarUtils {
             ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
                 Insets systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
                 if (statusBarBg != null) {
+                    statusBarBg.setBackgroundColor(statusBarColor);
                     ViewGroup.LayoutParams params = statusBarBg.getLayoutParams();
                     params.height = systemBars.top;
                     statusBarBg.setLayoutParams(params);

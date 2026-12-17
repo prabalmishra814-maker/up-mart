@@ -6,10 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
 
 
     <application
-        android:name=".LightShopApplication"
+        android:name=".UPmartApplication"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -18,11 +19,11 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:usesCleartextTraffic="true"
-        android:theme="@style/Theme.LightShop">
+        android:theme="@style/Theme.UPmart">
         <activity
             android:name=".SplashActivity"
             android:exported="true"
-            android:theme="@style/Theme.LightShop">
+            android:theme="@style/Theme.UPmart">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -39,14 +40,14 @@
             android:exported="false"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".AuthActivity"
             android:exported="true"
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop">
+            android:theme="@style/Theme.UPmart">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -61,73 +62,73 @@
             android:name=".CartActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".CheckoutActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".AddAddressActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".WishlistActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".OrderDetailsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".ReplaceDetailsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".ProductDetailActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".ProductListActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".SearchActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop"
+            android:theme="@style/Theme.UPmart"
             android:windowSoftInputMode="stateVisible" />
 
         <activity
             android:name=".FullScreenImageActivity"
             android:exported="false"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".NoInternetActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".SuccessActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
 
 
@@ -135,13 +136,59 @@
             android:name=".EditProfileActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
 
         <activity
             android:name=".SettingsActivity"
             android:exported="false"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.LightShop" />
+            android:theme="@style/Theme.UPmart" />
+
+        <!-- Hidden Chat Activities (Accessible only from Profile) -->
+        <activity
+            android:name=".chat.ui.HiddenChatLockActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatUsernameActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatHomeActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatSearchActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatConversationActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatSettingsActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            android:theme="@style/Theme.UPmart.HiddenChat" />
+
+        <activity
+            android:name=".chat.ui.HiddenChatImageViewerActivity"
+            android:exported="false"
+            android:theme="@style/Theme.UPmart.HiddenChat" />
 
     </application>
 

@@ -5,7 +5,8 @@ import android.content.SharedPreferences;
 import com.amstudio.upmart.models.ProductModel;
 
 public class SessionManager {
-    private static final String PREF_NAME = "LightShopSession";
+    private static final String PREF_NAME = "UPmartSession";
+    private static final String LEGACY_PREF_NAME = "LightShopSession";
     private static final String KEY_TOKEN = "access_token";
     private static final String KEY_REFRESH_TOKEN = "refresh_token";
     private static final String KEY_USER_ID = "user_id";
@@ -23,6 +24,29 @@ public class SessionManager {
         this.context = context;
         pref = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
         editor = pref.edit();
+        migrateLegacySessionIfNeeded();
+    }
+
+    private void migrateLegacySessionIfNeeded() {
+        if (pref.contains(KEY_TOKEN)) return;
+        SharedPreferences legacyPref = context.getSharedPreferences(LEGACY_PREF_NAME, Context.MODE_PRIVATE);
+        if (legacyPref.getAll().isEmpty()) return;
+        for (java.util.Map.Entry<String, ?> entry : legacyPref.getAll().entrySet()) {
+            Object v = entry.getValue();
+            if (v instanceof String) {
+                editor.putString(entry.getKey(), (String) v);
+            } else if (v instanceof Boolean) {
+                editor.putBoolean(entry.getKey(), (Boolean) v);
+            } else if (v instanceof Integer) {
+                editor.putInt(entry.getKey(), (Integer) v);
+            } else if (v instanceof Long) {
+                editor.putLong(entry.getKey(), (Long) v);
+            } else if (v instanceof Float) {
+                editor.putFloat(entry.getKey(), (Float) v);
+            }
+        }
+        editor.apply();
+        legacyPref.edit().clear().apply();
     }
 
     public void saveSession(String token, String refreshToken, String userId, String email, String name, String profileUrl) {
@@ -121,6 +145,10 @@ public class SessionManager {
     public void logout() {
         editor.clear();
         editor.apply();
+        new com.amstudio.upmart.chat.security.HiddenChatLockManager(context).clearAllOnLogout();
+        new com.amstudio.upmart.chat.security.HiddenChatE2EEKeyManager(context).clearAllOnLogout();
+        com.amstudio.upmart.chat.api.HiddenChatRepository.getInstance(context).clearCache();
+        com.amstudio.upmart.chat.api.ZegoChatClient.getInstance(context).logout();
     }
 }
 

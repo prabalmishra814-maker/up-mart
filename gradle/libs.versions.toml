@@ -22,6 +22,8 @@ photoview = "2.3.0"
 shimmer = "0.5.0"
 lottie = "6.4.0"
 kotlin = "2.0.21"
+biometric = "1.4.0"
+zegoZim = "2.18.2"
 
 [libraries]
 junit = { group = "junit", name = "junit", version.ref = "junit" }
@@ -50,6 +52,8 @@ androidx-swiperefreshlayout = { group = "androidx.swiperefreshlayout", name = "s
 photoview = { group = "com.github.chrisbanes", name = "PhotoView", version.ref = "photoview" }
 shimmer = { group = "com.facebook.shimmer", name = "shimmer", version.ref = "shimmer" }
 lottie = { group = "com.airbnb.android", name = "lottie", version.ref = "lottie" }
+androidx-biometric = { group = "androidx.biometric", name = "biometric", version.ref = "biometric" }
+zego-zim = { group = "im.zego", name = "zim", version.ref = "zegoZim" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

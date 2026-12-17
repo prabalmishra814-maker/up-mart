@@ -69,6 +69,8 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
     private List<double[]> activeHubCoords = new ArrayList<>();
     private int calculatedDeliveryFee = 0;
     private double calculatedDistanceKm = 0.0;
+    private boolean isUserFirstOrder = false;
+    private boolean isFirstOrderFreeApplied = false;
     private static final int LOCATION_PERMISSION_REQUEST_CODE = 1001;
 
     @Override
@@ -90,6 +92,7 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         fetchCartItems();
         fetchUserAddress();
         fetchStoreDeliveryConfig();
+        fetchFirstOrderEligibility();
         fetchActiveDeliveryHubs();
         checkLocationAndFetch();
 
@@ -300,24 +303,11 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
     }
 
     private void fetchStoreDeliveryConfig() {
-        String userToken = sessionManager.getToken();
-        String authHeader = "Bearer " + (userToken != null ? userToken : SupabaseClient.SUPABASE_ANON_KEY);
-        SupabaseClient.getApiService().fetchStoreDeliveryConfig(
-                SupabaseClient.SUPABASE_ANON_KEY,
-                authHeader,
-                "*"
-        ).enqueue(new Callback<List<StoreDeliveryConfig>>() {
-            @Override
-            public void onResponse(Call<List<StoreDeliveryConfig>> call, Response<List<StoreDeliveryConfig>> response) {
-                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
-                    storeConfig = response.body().get(0);
-                    recalculateDeliveryFee();
-                }
-            }
-
-            @Override
-            public void onFailure(Call<List<StoreDeliveryConfig>> call, Throwable t) {
-                Log.e("CartActivity", "Failed to fetch store delivery config", t);
+        LocationAddressHelper.fetchStoreDeliveryConfig(config -> {
+            if (isFinishing() || isDestroyed()) return;
+            if (config != null) {
+                storeConfig = config;
+                recalculateDeliveryFee();
             }
         });
     }
@@ -379,20 +369,45 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         });
     }
 
+    private void fetchFirstOrderEligibility() {
+        LocationAddressHelper.checkUserFirstOrderEligibility(
+                sessionManager.getUserId(),
+                sessionManager.getToken(),
+                isFirstOrder -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    isUserFirstOrder = isFirstOrder;
+                    recalculateDeliveryFee();
+                }
+        );
+    }
+
     private void recalculateDeliveryFee() {
         CartManager manager = CartManager.getInstance();
         boolean hasChargeableItem = manager.hasDeliveryChargeableItem();
+        boolean freeFirstOrderEnabled = storeConfig != null && storeConfig.isFreeFirstOrder();
 
         if (!hasChargeableItem) {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
+            isFirstOrderFreeApplied = false;
+        } else if (freeFirstOrderEnabled && isUserFirstOrder) {
+            if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
+                calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
+                        latitude, longitude, activeHubCoords, storeConfig);
+            } else {
+                calculatedDistanceKm = 0.0;
+            }
+            calculatedDeliveryFee = 0;
+            isFirstOrderFreeApplied = true;
         } else if (latitude != null && longitude != null && (!activeHubCoords.isEmpty() || storeConfig != null)) {
             calculatedDistanceKm = LocationAddressHelper.computeNearestDistanceKm(
                     latitude, longitude, activeHubCoords, storeConfig);
-            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm);
+            calculatedDeliveryFee = LocationAddressHelper.calculateDeliveryFee(calculatedDistanceKm, storeConfig);
+            isFirstOrderFreeApplied = false;
         } else {
             calculatedDeliveryFee = 0;
             calculatedDistanceKm = 0.0;
+            isFirstOrderFreeApplied = false;
         }
 
         updatePriceDetails();
@@ -428,7 +443,9 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
             tvTotalDiscount.setText("-" + PriceUtils.formatPrice(manager.getTotalDiscount()));
 
             if (tvDeliveryChargesLabel != null) {
-                if (calculatedDistanceKm > 0 && manager.hasDeliveryChargeableItem()) {
+                if (isFirstOrderFreeApplied) {
+                    tvDeliveryChargesLabel.setText("Delivery Charges (First Order Free)");
+                } else if (calculatedDistanceKm > 0 && manager.hasDeliveryChargeableItem()) {
                     tvDeliveryChargesLabel.setText(String.format(Locale.US, "Delivery Charges (%.1f km)", calculatedDistanceKm));
                 } else {
                     tvDeliveryChargesLabel.setText("Delivery Charges");
@@ -450,6 +467,7 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
             tvTotalSellingPrice.setText(PriceUtils.formatPrice(totalSelling));
             tvSavingsMessage.setText("You will save " + PriceUtils.formatPrice(manager.getTotalDiscount()) + " on this order");
 
+            btnPlaceOrder.setText("Proceed to Checkout • " + PriceUtils.formatPrice(totalSelling));
             btnPlaceOrder.setEnabled(true);
         }
     }
@@ -606,6 +624,8 @@ public class CartActivity extends AppCompatActivity implements CartAdapter.OnCar
         super.onResume();
         fetchUserAddress();
         fetchCartItems();
+        fetchStoreDeliveryConfig();
+        fetchFirstOrderEligibility();
     }
 
     private void fetchUserAddress() {

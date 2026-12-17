@@ -13,6 +13,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.ActivityCompat;
 
 import com.amstudio.upmart.R;
@@ -587,13 +588,213 @@ public class LocationAddressHelper {
 
     public static final double DELIVERY_STEP_KM = 1.5;
     public static final int DELIVERY_CHARGE_PER_STEP_RS = 7;
+    private static final String DELIVERY_RATE_CONFIG_UID = "__DELIVERY_RATE_CONFIG__";
+    private static volatile StoreDeliveryConfig cachedDeliveryConfig = null;
+
+    public interface DeliveryConfigCallback {
+        void onConfigLoaded(@Nullable StoreDeliveryConfig config);
+    }
+
+    public interface FirstOrderEligibilityCallback {
+        void onResult(boolean isFirstOrder);
+    }
 
     public static int calculateDeliveryFee(double distanceKm) {
-        if (distanceKm <= 0.0) {
-            return DELIVERY_CHARGE_PER_STEP_RS;
+        return calculateDeliveryFee(distanceKm, null);
+    }
+
+    public static int calculateDeliveryFee(double distanceKm, @Nullable StoreDeliveryConfig config) {
+        double chargePerStep = (config != null && config.hasPerKmCharge())
+                ? config.getPerKmCharge()
+                : (cachedDeliveryConfig != null && cachedDeliveryConfig.hasPerKmCharge()
+                    ? cachedDeliveryConfig.getPerKmCharge()
+                    : DELIVERY_CHARGE_PER_STEP_RS);
+
+        double stepKm = (config != null && config.hasStepKm())
+                ? config.getStepKm()
+                : (cachedDeliveryConfig != null && cachedDeliveryConfig.hasStepKm()
+                    ? cachedDeliveryConfig.getStepKm()
+                    : DELIVERY_STEP_KM);
+
+        if (chargePerStep <= 0.0) {
+            return 0;
         }
-        int steps = (int) Math.ceil(distanceKm / DELIVERY_STEP_KM);
-        return Math.max(1, steps) * DELIVERY_CHARGE_PER_STEP_RS;
+        if (stepKm <= 0.0) {
+            stepKm = DELIVERY_STEP_KM;
+        }
+        if (distanceKm <= 0.0) {
+            return (int) Math.round(chargePerStep);
+        }
+        int steps = (int) Math.ceil(distanceKm / stepKm);
+        return (int) Math.round(Math.max(1, steps) * chargePerStep);
+    }
+
+    public static void fetchStoreDeliveryConfig(@NonNull DeliveryConfigCallback callback) {
+        String authHeader = "Bearer " + SupabaseClient.SUPABASE_ANON_KEY;
+        SupabaseClient.getApiService().fetchStoreDeliveryConfig(
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                "*"
+        ).enqueue(new retrofit2.Callback<List<StoreDeliveryConfig>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<StoreDeliveryConfig>> call,
+                                   @NonNull retrofit2.Response<List<StoreDeliveryConfig>> response) {
+                StoreDeliveryConfig baseConfig = null;
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    baseConfig = response.body().get(0);
+                }
+                if (baseConfig != null && baseConfig.hasPerKmCharge() && baseConfig.hasStepKm() && baseConfig.hasFreeFirstOrder()) {
+                    cachedDeliveryConfig = baseConfig;
+                    StoreDeliveryConfig finalConfig = baseConfig;
+                    MAIN_HANDLER.post(() -> callback.onConfigLoaded(finalConfig));
+                    return;
+                }
+                fetchDeliveryRateConfigFallback(authHeader, baseConfig, callback);
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<StoreDeliveryConfig>> call, @NonNull Throwable t) {
+                fetchDeliveryRateConfigFallback(authHeader, null, callback);
+            }
+        });
+    }
+
+    private static void fetchDeliveryRateConfigFallback(@NonNull String authHeader,
+                                                        @Nullable StoreDeliveryConfig baseConfig,
+                                                        @NonNull DeliveryConfigCallback callback) {
+        Map<String, String> filters = new HashMap<>();
+        filters.put("user_id", "eq." + DELIVERY_RATE_CONFIG_UID);
+        filters.put("order", "created_at.desc");
+        filters.put("limit", "1");
+        filters.put("select", "message,created_at");
+
+        SupabaseClient.getApiService().fetchDataWithFilters(
+                "notifications",
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                filters
+        ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull retrofit2.Response<List<Map<String, Object>>> response) {
+                StoreDeliveryConfig merged = baseConfig != null ? baseConfig : new StoreDeliveryConfig();
+                boolean hasAnyOverride = baseConfig != null;
+
+                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                    Object msgObj = response.body().get(0).get("message");
+                    if (msgObj != null) {
+                        try {
+                            JSONObject json = new JSONObject(String.valueOf(msgObj));
+                            if (!merged.hasPerKmCharge() && json.has("per_km_charge")) {
+                                double charge = json.optDouble("per_km_charge", -1);
+                                if (charge >= 0) {
+                                    merged.setPerKmCharge(charge);
+                                    hasAnyOverride = true;
+                                }
+                            }
+                            if (!merged.hasStepKm() && json.has("step_km")) {
+                                double step = json.optDouble("step_km", -1);
+                                if (step > 0) {
+                                    merged.setStepKm(step);
+                                    hasAnyOverride = true;
+                                }
+                            }
+                            if (!merged.hasFreeFirstOrder() && json.has("free_first_order")) {
+                                merged.setFreeFirstOrder(json.optBoolean("free_first_order", false));
+                                hasAnyOverride = true;
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                }
+
+                if (hasAnyOverride) {
+                    cachedDeliveryConfig = merged;
+                    MAIN_HANDLER.post(() -> callback.onConfigLoaded(merged));
+                } else {
+                    MAIN_HANDLER.post(() -> callback.onConfigLoaded(cachedDeliveryConfig));
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {
+                StoreDeliveryConfig fallbackCfg = baseConfig != null ? baseConfig : cachedDeliveryConfig;
+                if (fallbackCfg != null) {
+                    cachedDeliveryConfig = fallbackCfg;
+                }
+                MAIN_HANDLER.post(() -> callback.onConfigLoaded(fallbackCfg));
+            }
+        });
+    }
+
+    public static void checkUserFirstOrderEligibility(@Nullable String userId,
+                                                      @Nullable String token,
+                                                      @NonNull FirstOrderEligibilityCallback callback) {
+        if (userId == null || userId.trim().isEmpty()) {
+            MAIN_HANDLER.post(() -> callback.onResult(false));
+            return;
+        }
+        String trimmedUid = userId.trim();
+        String authHeader = "Bearer " + (token != null && !token.trim().isEmpty() ? token.trim() : SupabaseClient.SUPABASE_ANON_KEY);
+
+        Map<String, String> orderFilters = new HashMap<>();
+        orderFilters.put("user_id", "eq." + trimmedUid);
+        orderFilters.put("select", "id,order_status");
+
+        SupabaseClient.getApiService().fetchDataWithFilters(
+                "orders",
+                SupabaseClient.SUPABASE_ANON_KEY,
+                authHeader,
+                orderFilters
+        ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+            @Override
+            public void onResponse(@NonNull Call<List<Map<String, Object>>> call,
+                                   @NonNull retrofit2.Response<List<Map<String, Object>>> response) {
+                if (!response.isSuccessful() || response.body() == null) {
+                    MAIN_HANDLER.post(() -> callback.onResult(false));
+                    return;
+                }
+                for (Map<String, Object> row : response.body()) {
+                    Object statusObj = row.get("order_status");
+                    String status = statusObj != null ? String.valueOf(statusObj).trim() : "";
+                    if (!"Cancelled".equalsIgnoreCase(status)) {
+                        MAIN_HANDLER.post(() -> callback.onResult(false));
+                        return;
+                    }
+                }
+                // Also verify user has no past replaced orders
+                Map<String, String> replaceFilters = new HashMap<>();
+                replaceFilters.put("user_id", "eq." + trimmedUid);
+                replaceFilters.put("select", "id");
+                replaceFilters.put("limit", "1");
+
+                SupabaseClient.getApiService().fetchDataWithFilters(
+                        "replace",
+                        SupabaseClient.SUPABASE_ANON_KEY,
+                        authHeader,
+                        replaceFilters
+                ).enqueue(new retrofit2.Callback<List<Map<String, Object>>>() {
+                    @Override
+                    public void onResponse(@NonNull Call<List<Map<String, Object>>> c,
+                                           @NonNull retrofit2.Response<List<Map<String, Object>>> r) {
+                        if (r.isSuccessful() && r.body() != null && r.body().isEmpty()) {
+                            MAIN_HANDLER.post(() -> callback.onResult(true));
+                        } else {
+                            MAIN_HANDLER.post(() -> callback.onResult(false));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<List<Map<String, Object>>> c, @NonNull Throwable t) {
+                        MAIN_HANDLER.post(() -> callback.onResult(false));
+                    }
+                });
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<List<Map<String, Object>>> call, @NonNull Throwable t) {
+                MAIN_HANDLER.post(() -> callback.onResult(false));
+            }
+        });
     }
 
     public interface DeliveryHubCoordsCallback {

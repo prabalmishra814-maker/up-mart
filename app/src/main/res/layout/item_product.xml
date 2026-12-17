@@ -2,40 +2,41 @@
 <com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="160dp"
-    android:layout_height="wrap_content"
-    android:layout_margin="8dp"
+    android:layout_width="168dp"
+    android:layout_height="284dp"
+    android:layout_margin="6dp"
     app:cardBackgroundColor="@color/white"
-    app:cardCornerRadius="20dp"
-    app:cardElevation="0dp"
-    app:strokeWidth="1dp"
-    app:strokeColor="#F3F4F6">
+    app:cardCornerRadius="18dp"
+    app:cardElevation="2dp"
+    app:strokeColor="#E5E7EB"
+    app:strokeWidth="1dp">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content">
+        android:layout_height="match_parent">
 
-        <!-- Product Image Container with subtle background -->
+        <!-- Studio Product Image Frame -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/image_container"
             android:layout_width="match_parent"
-            android:layout_height="160dp"
-            android:layout_margin="8dp"
-            app:cardBackgroundColor="#F9FAFB"
-            app:cardCornerRadius="12dp"
+            android:layout_height="154dp"
+            android:layout_margin="6dp"
+            app:cardBackgroundColor="#F5F6FA"
+            app:cardCornerRadius="14dp"
             app:cardElevation="0dp"
             app:layout_constraintTop_toTopOf="parent"
-            app:strokeWidth="0dp">
+            app:strokeColor="#EEF0F4"
+            app:strokeWidth="1dp">
 
             <ImageView
                 android:id="@+id/iv_product"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                android:padding="6dp"
+                android:padding="12dp"
                 android:scaleType="fitCenter"
                 android:src="@drawable/ic_category" />
 
-            <!-- Rating Badge -->
+            <!-- Rating Pill -->
             <LinearLayout
                 android:id="@+id/rating_container"
                 android:layout_width="wrap_content"
@@ -43,134 +44,184 @@
                 android:layout_gravity="bottom|start"
                 android:layout_margin="8dp"
                 android:background="@drawable/bg_light_green_pill"
-                android:backgroundTint="#F5F5F5"
+                android:backgroundTint="@color/white"
+                android:elevation="2dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="6dp"
-                android:paddingVertical="2dp"
+                android:paddingHorizontal="7dp"
+                android:paddingVertical="3dp"
                 android:visibility="gone"
                 tools:visibility="visible">
+
+                <ImageView
+                    android:layout_width="10dp"
+                    android:layout_height="10dp"
+                    android:src="@android:drawable/btn_star_big_on"
+                    app:tint="#F59E0B" />
 
                 <TextView
                     android:id="@+id/tv_rating"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginStart="3dp"
                     android:text="4.5"
-                    android:textColor="@color/dark_navy"
-                    android:textSize="10sp"
+                    android:textColor="#111827"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
-
-                <ImageView
-                    android:layout_width="10dp"
-                    android:layout_height="10dp"
-                    android:layout_marginStart="2dp"
-                    android:src="@android:drawable/btn_star_big_on"
-                    app:tint="#FFD700" />
             </LinearLayout>
+
+            <!-- High-Contrast Charcoal Discount Badge -->
+            <TextView
+                android:id="@+id/tv_discount"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="top|start"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_light_green_pill"
+                android:backgroundTint="#111827"
+                android:elevation="2dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="3dp"
+                android:text="40% OFF"
+                android:textColor="@color/white"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <!-- Wishlist Heart Button -->
+            <ImageView
+                android:id="@+id/iv_wishlist"
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="8dp"
+                android:background="@drawable/bg_circle_pastel"
+                android:backgroundTint="@color/white"
+                android:elevation="2dp"
+                android:padding="6dp"
+                android:src="@drawable/ic_heart_outline"
+                app:tint="#6B7280" />
         </com.google.android.material.card.MaterialCardView>
 
-        <!-- Elegant Discount Badge -->
+        <!-- Brand / Category Micro-Label -->
         <TextView
-            android:id="@+id/tv_discount"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_margin="10dp"
-            android:background="@drawable/bg_discount_badge"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="4dp"
-            android:elevation="6dp"
-            android:text="-40%"
-            android:textColor="@color/white"
-            android:textSize="8sp"
-            android:textStyle="bold"
-            app:layout_constraintStart_toStartOf="@id/image_container"
-            app:layout_constraintTop_toTopOf="@id/image_container" />
-
-        <!-- Wishlist Button -->
-        <ImageView
-            android:id="@+id/iv_wishlist"
-            android:layout_width="32dp"
-            android:layout_height="32dp"
-            android:layout_margin="5dp"
-            android:background="@drawable/bg_circle_pastel"
-            android:backgroundTint="@color/white"
-            android:padding="6dp"
-            android:src="@drawable/ic_heart_outline"
-            app:layout_constraintEnd_toEndOf="@id/image_container"
-            app:layout_constraintTop_toTopOf="@id/image_container"
-            app:tint="@color/text_subtitle" />
-
-        <TextView
-            android:id="@+id/tv_product_name"
+            android:id="@+id/tv_product_subtitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="12dp"
             android:layout_marginTop="8dp"
             android:ellipsize="end"
-            android:maxLines="2"
-            android:text="Product Name"
-            android:textColor="@color/text_primary"
-            android:textSize="14sp"
+            android:letterSpacing="0.04"
+            android:maxLines="1"
+            android:text="UP MART"
+            android:textAllCaps="true"
+            android:textColor="#6B7280"
+            android:textSize="10sp"
             android:textStyle="bold"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/image_container" />
 
+        <!-- Fixed 2-line Product Title -->
+        <TextView
+            android:id="@+id/tv_product_name"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:gravity="top|start"
+            android:lineSpacingExtra="1.5dp"
+            android:maxLines="2"
+            android:text="Product Name"
+            android:textColor="#111827"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/tv_product_subtitle" />
+
+        <!-- Subtle Divider Above Price Row -->
+        <View
+            android:id="@+id/divider_footer"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginBottom="8dp"
+            android:background="#F3F4F6"
+            app:layout_constraintBottom_toTopOf="@id/price_container"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent" />
+
         <LinearLayout
             android:id="@+id/price_container"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_marginStart="12dp"
-            android:layout_marginTop="0dp"
-            android:layout_marginBottom="12dp"
+            android:layout_marginEnd="6dp"
+            android:layout_marginBottom="10dp"
             android:gravity="center_vertical"
-            android:orientation="horizontal"
+            android:orientation="vertical"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@id/btn_add_to_cart"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/tv_product_name">
+            app:layout_constraintStart_toStartOf="parent">
 
             <TextView
                 android:id="@+id/tv_price"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="₹599"
-                android:textColor="@color/brand_red"
-                android:textSize="16sp"
+                android:textColor="#111827"
+                android:textSize="15.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tv_old_price"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
                 android:text="₹999"
-                android:textColor="@color/text_subtitle"
-                android:textSize="12sp" />
+                android:textColor="#9CA3AF"
+                android:textSize="11sp" />
         </LinearLayout>
 
-        <!-- Quick Add Button -->
+        <!-- High-Contrast Charcoal Add / Emerald Added Pill CTA -->
         <com.google.android.material.card.MaterialCardView
             android:id="@+id/btn_add_to_cart"
-            android:layout_width="28dp"
-            android:layout_height="28dp"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
             android:layout_marginEnd="10dp"
-            android:layout_marginBottom="11dp"
-            app:cardBackgroundColor="@color/brand_red"
-            app:cardCornerRadius="8dp"
+            android:layout_marginBottom="12dp"
+            app:cardBackgroundColor="#111827"
+            app:cardCornerRadius="11dp"
             app:cardElevation="0dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/price_container"
-            app:strokeWidth="0dp">
+            app:strokeColor="#111827"
+            app:strokeWidth="1dp">
 
-            <ImageView
-                android:id="@+id/iv_add_icon"
-                android:layout_width="18dp"
-                android:layout_height="18dp"
-                android:layout_gravity="center"
-                android:src="@drawable/ic_add"
-                app:tint="@color/white" />
+            <LinearLayout
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:orientation="horizontal"
+                android:paddingHorizontal="10dp">
+
+                <ImageView
+                    android:id="@+id/iv_add_icon"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:src="@drawable/ic_add"
+                    app:tint="@color/white" />
+
+                <TextView
+                    android:id="@+id/tv_add_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="3dp"
+                    android:text="Add"
+                    android:textColor="@color/white"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
     </androidx.constraintlayout.widget.ConstraintLayout>
