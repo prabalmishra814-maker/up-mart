@@ -16,12 +16,18 @@ import javax.crypto.spec.PBEKeySpec;
  */
 public class HiddenChatLockManager {
 
+    public static final String AUTO_DELETE_OFF = "off";
+    public static final String AUTO_DELETE_AFTER_SEEN = "after_seen";
+    public static final String AUTO_DELETE_24_HOURS = "24h";
+
     private static final String PREF_NAME = "UPmartHiddenChatPrefs";
     private static final String KEY_PIN_HASH = "pin_hash";
     private static final String KEY_PIN_SALT = "pin_salt";
+    private static final String KEY_PIN_LENGTH = "pin_length";
     private static final String KEY_BIOMETRIC_ENABLED = "biometric_enabled";
     private static final String KEY_HIDE_NOTIF_PREVIEW = "hide_notif_preview";
     private static final String KEY_THEME_MODE = "chat_theme_mode";
+    private static final String KEY_AUTO_DELETE_MODE = "auto_delete_mode";
 
     // In-memory active Hidden Space session flag (never persists across app restarts
     // and is cleared whenever returning to shopping / Profile or locking manually).
@@ -63,8 +69,13 @@ public class HiddenChatLockManager {
         prefs.edit()
                 .putString(KEY_PIN_SALT, saltB64)
                 .putString(KEY_PIN_HASH, hashB64)
+                .putInt(KEY_PIN_LENGTH, pin.length())
                 .apply();
         sessionUnlocked = true;
+    }
+
+    public int getPinLength() {
+        return prefs.getInt(KEY_PIN_LENGTH, 4);
     }
 
     public boolean verifyPin(@NonNull String candidatePin) {
@@ -85,6 +96,7 @@ public class HiddenChatLockManager {
         prefs.edit()
                 .remove(KEY_PIN_HASH)
                 .remove(KEY_PIN_SALT)
+                .remove(KEY_PIN_LENGTH)
                 .putBoolean(KEY_BIOMETRIC_ENABLED, false)
                 .apply();
         sessionUnlocked = false;
@@ -109,6 +121,23 @@ public class HiddenChatLockManager {
 
     public void setChatThemeMode(@NonNull String mode) {
         prefs.edit().putString(KEY_THEME_MODE, mode).apply();
+    }
+
+    @NonNull
+    public String getAutoDeleteMode() {
+        return prefs.getString(KEY_AUTO_DELETE_MODE, AUTO_DELETE_OFF);
+    }
+
+    public void setAutoDeleteMode(@NonNull String mode) {
+        prefs.edit().putString(KEY_AUTO_DELETE_MODE, mode).apply();
+    }
+
+    @NonNull
+    public String getAutoDeleteLabel() {
+        String mode = getAutoDeleteMode();
+        if (AUTO_DELETE_AFTER_SEEN.equals(mode)) return "After Seen";
+        if (AUTO_DELETE_24_HOURS.equals(mode)) return "After 24 Hours";
+        return "Off";
     }
 
     @NonNull

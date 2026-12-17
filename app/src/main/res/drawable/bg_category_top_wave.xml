@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="180dp"
+    android:height="38dp"
+    android:viewportWidth="360"
+    android:viewportHeight="76">
+
+    <!-- Main glossy red wave sweeping across top & dipping down on the right behind action buttons -->
+    <path android:pathData="M0,0 L360,0 L360,74 C315,74 265,68 232,46 C198,24 150,8 92,10 C48,12 18,16 0,24 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="360"
+                android:endY="74"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#C40D05" android:offset="0.0" />
+                <item android:color="#EA1B0C" android:offset="0.55" />
+                <item android:color="#FF3722" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Subtle glossy highlight wave -->
+    <path
+        android:fillColor="#1AFFFFFF"
+        android:pathData="M140,0 L360,0 L360,42 C320,46 276,34 240,18 C208,4 172,2 140,0 Z" />
+
+</vector>

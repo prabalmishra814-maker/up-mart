@@ -34,7 +34,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Hidden Space Lock"
+            android:text="Hidden Space"
             android:textColor="@color/chat_header_text"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -46,113 +46,89 @@
         android:layout_weight="1"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="20dp">
 
-        <com.google.android.material.card.MaterialCardView
-            android:layout_width="match_parent"
+        <FrameLayout
+            android:layout_width="64dp"
+            android:layout_height="64dp"
+            android:background="@drawable/bg_circle_pastel"
+            android:backgroundTint="@color/chat_accent_soft">
+
+            <ImageView
+                android:layout_width="30dp"
+                android:layout_height="30dp"
+                android:layout_gravity="center"
+                android:contentDescription="Lock icon"
+                android:src="@drawable/ic_lock_chat"
+                app:tint="@color/chat_accent" />
+        </FrameLayout>
+
+        <TextView
+            android:id="@+id/tv_lock_title"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            app:cardBackgroundColor="@color/chat_surface"
-            app:cardCornerRadius="24dp"
-            app:cardElevation="2dp"
-            app:strokeColor="@color/chat_divider"
-            app:strokeWidth="1dp">
+            android:layout_marginTop="18dp"
+            android:text="Enter Passcode"
+            android:textColor="@color/chat_text_primary"
+            android:textSize="20sp"
+            android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:orientation="vertical"
-                android:padding="24dp">
+        <TextView
+            android:id="@+id/tv_lock_subtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:text="Enter your passcode to open chats"
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="13sp" />
 
-                <FrameLayout
-                    android:layout_width="68dp"
-                    android:layout_height="68dp"
-                    android:background="@drawable/bg_circle_pastel"
-                    android:backgroundTint="@color/chat_accent_soft">
+        <!-- PIN Dots Container (supports 4 to 6 dots dynamically) -->
+        <LinearLayout
+            android:id="@+id/container_lock_dots"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="24dp"
+            android:gravity="center"
+            android:orientation="horizontal" />
 
-                    <ImageView
-                        android:layout_width="32dp"
-                        android:layout_height="32dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="Lock icon"
-                        android:src="@drawable/ic_lock_chat"
-                        app:tint="@color/chat_accent" />
-                </FrameLayout>
+        <TextView
+            android:id="@+id/tv_lock_error"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:minHeight="18dp"
+            android:textColor="@color/chat_danger"
+            android:textSize="12.5sp" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="16dp"
-                    android:text="Enter Hidden Space PIN"
-                    android:textColor="@color/chat_text_primary"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="12dp" />
 
-                <TextView
-                    android:id="@+id/tv_lock_subtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:gravity="center"
-                    android:text="Verify your identity to access private messages"
-                    android:textColor="@color/chat_text_secondary"
-                    android:textSize="13sp" />
+        <FrameLayout
+            android:id="@+id/layout_lock_keypad"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/til_lock_pin"
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="20dp"
-                    android:hint="PIN (4–6 digits)"
-                    app:boxCornerRadiusBottomEnd="14dp"
-                    app:boxCornerRadiusBottomStart="14dp"
-                    app:boxCornerRadiusTopEnd="14dp"
-                    app:boxCornerRadiusTopStart="14dp"
-                    app:endIconMode="password_toggle">
+            <include layout="@layout/include_telegram_keypad" />
+        </FrameLayout>
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/et_lock_pin"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="center"
-                        android:inputType="numberPassword"
-                        android:letterSpacing="0.25"
-                        android:maxLength="6"
-                        android:textColor="@color/chat_text_primary"
-                        android:textSize="18sp" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_unlock_pin"
-                    android:layout_width="match_parent"
-                    android:layout_height="50dp"
-                    android:layout_marginTop="16dp"
-                    android:text="Unlock"
-                    android:textAllCaps="false"
-                    android:textColor="@color/white"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    app:backgroundTint="@color/chat_accent"
-                    app:cornerRadius="14dp" />
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btn_unlock_biometric"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="10dp"
-                    android:text="Use Biometrics"
-                    android:textAllCaps="false"
-                    android:textColor="@color/chat_accent"
-                    android:textStyle="bold"
-                    android:visibility="gone"
-                    app:cornerRadius="14dp"
-                    app:icon="@drawable/ic_chat_fingerprint"
-                    app:iconTint="@color/chat_accent"
-                    app:strokeColor="@color/chat_divider" />
-
-            </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
+        <!-- Biometric-only mode button (when PIN is disabled & only Biometric is on) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btn_unlock_biometric_only"
+            android:layout_width="wrap_content"
+            android:layout_height="50dp"
+            android:layout_marginTop="20dp"
+            android:paddingHorizontal="24dp"
+            android:text="Unlock with Biometrics"
+            android:textAllCaps="false"
+            android:textColor="@color/white"
+            android:textSize="15sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:backgroundTint="@color/chat_accent"
+            app:cornerRadius="14dp"
+            app:icon="@drawable/ic_chat_fingerprint"
+            app:iconTint="@color/white" />
     </LinearLayout>
 </LinearLayout>

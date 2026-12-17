@@ -54,8 +54,9 @@ public class HiddenChatMessageAdapter extends RecyclerView.Adapter<HiddenChatMes
         for (int i = 0; i < messages.size(); i++) {
             ChatMessage existing = messages.get(i);
             if (msg.id != null && msg.id.equals(existing.id)) {
-                if (TextUtils.isEmpty(msg.content)) {
+                if (TextUtils.isEmpty(msg.content) && !TextUtils.isEmpty(existing.content)) {
                     msg.content = existing.content;
+                    msg.decryptionFailed = false;
                 }
                 if (msg.decryptedImageBytes == null) {
                     msg.decryptedImageBytes = existing.decryptedImageBytes;
@@ -135,15 +136,17 @@ public class HiddenChatMessageAdapter extends RecyclerView.Adapter<HiddenChatMes
         holder.tvTime.setText(HiddenChatTimeUtils.formatMessageTime(msg.createdAt));
 
         if (msg.deletedForEveryone) {
+            applyTextBubbleStyle(context, holder);
             holder.ivImage.setVisibility(View.GONE);
             holder.tvText.setVisibility(View.VISIBLE);
             holder.tvText.setText("This message was deleted");
             holder.tvText.setTypeface(null, Typeface.ITALIC);
             holder.tvText.setAlpha(0.75f);
         } else if (msg.decryptionFailed) {
+            applyTextBubbleStyle(context, holder);
             holder.ivImage.setVisibility(View.GONE);
             holder.tvText.setVisibility(View.VISIBLE);
-            holder.tvText.setText("Encrypted message (cannot decrypt on this device)");
+            holder.tvText.setText("Message unavailable (key reset on device)");
             holder.tvText.setTypeface(null, Typeface.ITALIC);
             holder.tvText.setAlpha(0.75f);
         } else {
@@ -151,10 +154,13 @@ public class HiddenChatMessageAdapter extends RecyclerView.Adapter<HiddenChatMes
             holder.tvText.setAlpha(1.0f);
 
             if ("image".equalsIgnoreCase(msg.messageType) && !TextUtils.isEmpty(msg.mediaPath)) {
+                holder.bubble.setBackground(null);
+                holder.bubble.setPadding(0, 0, 0, 0);
                 holder.ivImage.setVisibility(View.VISIBLE);
                 holder.tvText.setVisibility(View.GONE);
                 bindEncryptedImage(context, holder.ivImage, msg);
             } else {
+                applyTextBubbleStyle(context, holder);
                 holder.ivImage.setVisibility(View.GONE);
                 holder.tvText.setVisibility(View.VISIBLE);
                 if (TextUtils.isEmpty(msg.content)
@@ -192,12 +198,10 @@ public class HiddenChatMessageAdapter extends RecyclerView.Adapter<HiddenChatMes
             } else {
                 holder.ivStatus.setVisibility(View.VISIBLE);
                 String status = msg.status != null ? msg.status : "sent";
-                if ("read".equalsIgnoreCase(status)) {
+                boolean isSeen = "read".equalsIgnoreCase(status) || !TextUtils.isEmpty(msg.readAt);
+                if (isSeen) {
                     holder.ivStatus.setImageResource(R.drawable.ic_chat_ticks_double);
                     holder.ivStatus.setColorFilter(ContextCompat.getColor(context, R.color.chat_tick_read));
-                } else if ("delivered".equalsIgnoreCase(status)) {
-                    holder.ivStatus.setImageResource(R.drawable.ic_chat_ticks_double);
-                    holder.ivStatus.setColorFilter(ContextCompat.getColor(context, R.color.chat_tick_default));
                 } else {
                     holder.ivStatus.setImageResource(R.drawable.ic_chat_ticks_single);
                     holder.ivStatus.setColorFilter(ContextCompat.getColor(context, R.color.chat_tick_default));
@@ -213,6 +217,16 @@ public class HiddenChatMessageAdapter extends RecyclerView.Adapter<HiddenChatMes
             listener.onMessageLongClick(msg);
             return true;
         });
+    }
+
+    private void applyTextBubbleStyle(@NonNull Context context, @NonNull MessageVH holder) {
+        holder.bubble.setBackgroundResource(holder.isOutgoing
+                ? R.drawable.bg_chat_bubble_outgoing
+                : R.drawable.bg_chat_bubble_incoming);
+        float density = context.getResources().getDisplayMetrics().density;
+        int hPad = (int) (10 * density);
+        int vPad = (int) (5 * density);
+        holder.bubble.setPadding(hPad, vPad, hPad, vPad);
     }
 
     private void bindEncryptedImage(@NonNull Context context, @NonNull ImageView iv, @NonNull ChatMessage msg) {

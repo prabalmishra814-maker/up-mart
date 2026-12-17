@@ -50,6 +50,10 @@
         <item name="cornerSize">12dp</item>
     </style>
 
+    <style name="ChatRoundedImage" parent="">
+        <item name="cornerSize">16dp</item>
+    </style>
+
     <style name="CircleImage" parent="">
         <item name="cornerSize">50%</item>
     </style>

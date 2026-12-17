@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Soft Ice-Blue Background -->
+    <path
+        android:fillColor="#EEF7FF"
+        android:pathData="M0,0 L96,0 L96,96 L0,96 Z" />
+
+    <!-- Shadow -->
+    <path
+        android:fillColor="#1A0C4A6E"
+        android:pathData="M48,79 m-24,0 a24,5 0,1 0,48 0 a24,5 0,1 0,-48 0" />
+
+    <!-- Ice Cream Tub Body -->
+    <path
+        android:fillColor="#1D4ED8"
+        android:pathData="M24,34 L72,34 L67,73 C66.5,76.5 63.5,79 60,79 L36,79 C32.5,79 29.5,76.5 29,73 Z" />
+    <!-- Bright Band Label -->
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M26,44 L70,44 L68.2,63 L27.8,63 Z" />
+    <!-- Cream Swirl Accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M48,54 m-11,0 a11,8 0,1 0,22 0 a11,8 0,1 0,-22 0" />
+    <path
+        android:fillColor="#F472B6"
+        android:pathData="M48,50 m-5,0 a5,4 0,1 0,10 0 a5,4 0,1 0,-10 0" />
+
+    <!-- Lid Rim -->
+    <path
+        android:fillColor="#0F172A"
+        android:pathData="M21,29 L75,29 C76.7,29 78,30.3 78,32 L78,35 C78,36.7 76.7,38 75,38 L21,38 C19.3,38 18,36.7 18,35 L18,32 C18,30.3 19.3,29 21,29 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M22,25 L74,25 C75.5,25 77,26.5 77,28 L77,32 L19,32 L19,28 C19,26.5 20.5,25 22,25 Z" />
+
+    <!-- Frost Snowflakes -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M20,18 L22,20 L20,22 L18,20 Z M78,16 L80,18 L78,20 L76,18 Z" />
+
+</vector>

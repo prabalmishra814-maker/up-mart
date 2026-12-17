@@ -26,6 +26,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -42,13 +43,14 @@ import com.amstudio.upmart.chat.models.ChatProfile;
 import com.amstudio.upmart.chat.utils.HiddenChatThemeHelper;
 import com.amstudio.upmart.chat.utils.HiddenChatTimeUtils;
 import com.bumptech.glide.Glide;
+import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.button.MaterialButton;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 import java.util.List;
 
 public class HiddenChatConversationActivity extends AppCompatActivity {
 
     public static final String EXTRA_CONVERSATION_ID = "extra_conversation_id";
+    public static final String EXTRA_CURRENT_USER_ID = "extra_current_user_id";
     public static final String EXTRA_PEER_USER_ID = "extra_peer_user_id";
     public static final String EXTRA_PEER_USERNAME = "extra_peer_username";
     public static final String EXTRA_PEER_DISPLAY_NAME = "extra_peer_display_name";
@@ -84,16 +86,19 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
     private String requestStatus = "accepted";
     private boolean isBlockedByMe;
     private boolean hasBlockedMe;
+    private boolean isSendingMessage = false;
     private String currentUserId;
 
     private TextView tvPeerName, tvPeerStatus, tvEmpty, tvBlockedBanner;
+    private TextView tvRequestTitle, tvRequestSubtitle, tvRequestWaitText;
     private ImageView ivPeerAvatar;
     private ProgressBar pbLoading, pbSendingMedia;
     private RecyclerView rvMessages;
     private EditText etMessage;
-    private FloatingActionButton btnSend;
+    private ImageButton btnSend;
     private View layoutComposer, layoutBlockedBanner, layoutEmojiTray;
-    private MaterialButton btnUnblockInline;
+    private View layoutRequestActionBar, layoutRequestWaitBanner;
+    private MaterialButton btnUnblockInline, btnAcceptRequest, btnDeclineRequest;
 
     private HiddenChatMessageAdapter adapter;
     private SupabaseRealtimeClient realtimeClient;
@@ -114,6 +119,15 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         }
     };
 
+    private final Runnable presenceRefreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            refreshPeerPresence();
+            handler.postDelayed(this, 10_000L);
+        }
+    };
+
     private final ActivityResultLauncher<PickVisualMediaRequest> pickMediaLauncher =
             registerForActivityResult(new ActivityResultContracts.PickVisualMedia(), uri -> {
                 if (uri != null) {
@@ -130,7 +144,9 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         HiddenChatThemeHelper.applyChatSystemBars(this, R.id.chat_conversation_root, R.id.status_bar_bg);
 
         readExtras();
-        currentUserId = new SessionManager(this).getUserId();
+        if (TextUtils.isEmpty(currentUserId)) {
+            currentUserId = new SessionManager(this).getUserId();
+        }
 
         if (TextUtils.isEmpty(conversationId) || TextUtils.isEmpty(currentUserId)) {
             Toast.makeText(this, "Unable to open conversation", Toast.LENGTH_SHORT).show();
@@ -150,6 +166,7 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
     private void readExtras() {
         Intent i = getIntent();
         conversationId = i.getStringExtra(EXTRA_CONVERSATION_ID);
+        currentUserId = i.getStringExtra(EXTRA_CURRENT_USER_ID);
         peerUserId = i.getStringExtra(EXTRA_PEER_USER_ID);
         peerUsername = i.getStringExtra(EXTRA_PEER_USERNAME);
         peerDisplayName = i.getStringExtra(EXTRA_PEER_DISPLAY_NAME);
@@ -196,24 +213,6 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                         } else {
                             requestStatus = "accepted";
                         }
-                        if ("pending".equalsIgnoreCase(requestStatus)
-                                && !TextUtils.isEmpty(requestId)
-                                && !TextUtils.isEmpty(requestSenderId)
-                                && !currentUserId.equals(requestSenderId)) {
-                            HiddenChatRepository.getInstance(HiddenChatConversationActivity.this)
-                                    .respondMessageRequest(HiddenChatConversationActivity.this,
-                                            requestId, conversationId, peerUserId, "accepted",
-                                            new HiddenChatRepository.ResultCallback<>() {
-                                                @Override
-                                                public void onSuccess(Void data) {
-                                                    requestStatus = "accepted";
-                                                    updateBottomControlsUi();
-                                                }
-
-                                                @Override
-                                                public void onError(@NonNull String message) {}
-                                            });
-                        }
                         updateBottomControlsUi();
                     }
 
@@ -230,6 +229,9 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         tvPeerStatus = findViewById(R.id.tv_chat_peer_status);
         tvEmpty = findViewById(R.id.tv_chat_empty);
         tvBlockedBanner = findViewById(R.id.tv_blocked_banner_text);
+        tvRequestTitle = findViewById(R.id.tv_request_prompt_title);
+        tvRequestSubtitle = findViewById(R.id.tv_request_prompt_subtitle);
+        tvRequestWaitText = findViewById(R.id.tv_request_wait_text);
         ivPeerAvatar = findViewById(R.id.iv_chat_peer_avatar);
         pbLoading = findViewById(R.id.pb_chat_loading);
         pbSendingMedia = findViewById(R.id.pb_sending_media);
@@ -239,7 +241,11 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         layoutComposer = findViewById(R.id.layout_composer);
         layoutBlockedBanner = findViewById(R.id.layout_blocked_banner);
         layoutEmojiTray = findViewById(R.id.layout_emoji_tray);
+        layoutRequestActionBar = findViewById(R.id.layout_request_action_bar);
+        layoutRequestWaitBanner = findViewById(R.id.layout_request_wait_banner);
         btnUnblockInline = findViewById(R.id.btn_unblock_inline);
+        btnAcceptRequest = findViewById(R.id.btn_accept_request);
+        btnDeclineRequest = findViewById(R.id.btn_decline_request);
 
         LinearLayoutManager lm = new LinearLayoutManager(this);
         lm.setStackFromEnd(true);
@@ -268,13 +274,15 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         });
 
         findViewById(R.id.btn_attach_image).setOnClickListener(v -> {
-            if (isBlockedByMe || hasBlockedMe) return;
+            if (isBlockedByMe || hasBlockedMe || !canSendRightNow()) return;
             pickMediaLauncher.launch(new PickVisualMediaRequest.Builder()
                     .setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE)
                     .build());
         });
 
         btnUnblockInline.setOnClickListener(v -> unblockPeer());
+        btnAcceptRequest.setOnClickListener(v -> acceptMessageRequest());
+        btnDeclineRequest.setOnClickListener(v -> confirmDeleteMessageRequest());
 
         etMessage.addTextChangedListener(new TextWatcher() {
             @Override
@@ -356,6 +364,8 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
 
     private void updateBottomControlsUi() {
         layoutBlockedBanner.setVisibility(View.GONE);
+        layoutRequestActionBar.setVisibility(View.GONE);
+        layoutRequestWaitBanner.setVisibility(View.GONE);
         layoutComposer.setVisibility(View.GONE);
 
         if (isBlockedByMe) {
@@ -373,7 +383,134 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
             return;
         }
 
+        if ("declined".equalsIgnoreCase(requestStatus)) {
+            layoutRequestWaitBanner.setVisibility(View.VISIBLE);
+            tvRequestWaitText.setText("Message request was deleted. You cannot continue this chat.");
+            layoutEmojiTray.setVisibility(View.GONE);
+            return;
+        }
+
+        if ("pending".equalsIgnoreCase(requestStatus)) {
+            boolean isRecipient = !TextUtils.isEmpty(requestSenderId) && !currentUserId.equals(requestSenderId);
+            if (isRecipient) {
+                layoutRequestActionBar.setVisibility(View.VISIBLE);
+                tvRequestTitle.setText("@" + peerUsername + " wants to message you");
+                tvRequestSubtitle.setText("Accept to start chatting, or delete this request.");
+                layoutEmojiTray.setVisibility(View.GONE);
+                return;
+            }
+            if (adapter != null && adapter.getItemCount() > 0) {
+                layoutRequestWaitBanner.setVisibility(View.VISIBLE);
+                tvRequestWaitText.setText("Waiting for @" + peerUsername + " to accept your first message.");
+                layoutEmojiTray.setVisibility(View.GONE);
+                return;
+            }
+        }
+
         layoutComposer.setVisibility(View.VISIBLE);
+    }
+
+    private boolean canSendRightNow() {
+        if ("declined".equalsIgnoreCase(requestStatus)) {
+            updateBottomControlsUi();
+            return false;
+        }
+        if ("pending".equalsIgnoreCase(requestStatus)) {
+            boolean isRecipient = !TextUtils.isEmpty(requestSenderId) && !currentUserId.equals(requestSenderId);
+            if (isRecipient || (adapter != null && adapter.getItemCount() > 0)) {
+                updateBottomControlsUi();
+                Toast.makeText(this, isRecipient
+                        ? "Accept the request first to reply."
+                        : "Waiting for @" + peerUsername + " to accept your request.", Toast.LENGTH_SHORT).show();
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private void acceptMessageRequest() {
+        if (TextUtils.isEmpty(requestId)) {
+            refreshRequestState();
+            return;
+        }
+        btnAcceptRequest.setEnabled(false);
+        btnDeclineRequest.setEnabled(false);
+        HiddenChatRepository.getInstance(this).respondMessageRequest(
+                this, requestId, conversationId, peerUserId, "accepted",
+                new HiddenChatRepository.ResultCallback<>() {
+                    @Override
+                    public void onSuccess(Void data) {
+                        if (isFinishing() || isDestroyed()) return;
+                        btnAcceptRequest.setEnabled(true);
+                        btnDeclineRequest.setEnabled(true);
+                        requestStatus = "accepted";
+                        updateBottomControlsUi();
+                        Toast.makeText(HiddenChatConversationActivity.this,
+                                "Request accepted. You can chat now!", Toast.LENGTH_SHORT).show();
+                    }
+
+                    @Override
+                    public void onError(@NonNull String message) {
+                        if (isFinishing() || isDestroyed()) return;
+                        btnAcceptRequest.setEnabled(true);
+                        btnDeclineRequest.setEnabled(true);
+                        Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void confirmDeleteMessageRequest() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_hidden_chat_confirm, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        ImageView ivIcon = dialogView.findViewById(R.id.iv_confirm_icon);
+        TextView tvTitle = dialogView.findViewById(R.id.tv_confirm_title);
+        TextView tvMessage = dialogView.findViewById(R.id.tv_confirm_message);
+        MaterialButton btnCancel = dialogView.findViewById(R.id.btn_confirm_cancel);
+        MaterialButton btnPositive = dialogView.findViewById(R.id.btn_confirm_positive);
+
+        if (ivIcon != null) ivIcon.setImageResource(R.drawable.ic_chat_delete);
+        tvTitle.setText("Delete message request?");
+        tvMessage.setText("This message from @" + peerUsername + " will be permanently deleted.");
+        btnPositive.setText("Delete");
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnPositive.setOnClickListener(v -> {
+            dialog.dismiss();
+            if (TextUtils.isEmpty(requestId)) {
+                finish();
+                return;
+            }
+            btnAcceptRequest.setEnabled(false);
+            btnDeclineRequest.setEnabled(false);
+            HiddenChatRepository.getInstance(this).respondMessageRequest(
+                    this, requestId, conversationId, peerUserId, "declined",
+                    new HiddenChatRepository.ResultCallback<>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            if (isFinishing() || isDestroyed()) return;
+                            if (adapter != null) adapter.wipeAllFromMemory();
+                            Toast.makeText(HiddenChatConversationActivity.this,
+                                    "Request deleted", Toast.LENGTH_SHORT).show();
+                            finish();
+                        }
+
+                        @Override
+                        public void onError(@NonNull String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            btnAcceptRequest.setEnabled(true);
+                            btnDeclineRequest.setEnabled(true);
+                            Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
+
+        dialog.show();
     }
 
     @Override
@@ -384,7 +521,30 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         repo.markDelivered(this, conversationId);
         repo.markRead(this, conversationId, peerUserId);
         refreshRequestState();
+        refreshPeerPresence();
+        handler.removeCallbacks(presenceRefreshRunnable);
+        handler.postDelayed(presenceRefreshRunnable, 10_000L);
         connectRealtime();
+    }
+
+    private void refreshPeerPresence() {
+        if (TextUtils.isEmpty(peerUserId)) return;
+        HiddenChatRepository.getInstance(this).fetchPeerProfile(this, peerUserId,
+                new HiddenChatRepository.ResultCallback<>() {
+                    @Override
+                    public void onSuccess(ChatProfile profile) {
+                        if (isFinishing() || isDestroyed() || profile == null) return;
+                        peerIsOnline = profile.isOnline;
+                        peerLastSeen = profile.lastSeen;
+                        if (!TextUtils.isEmpty(profile.e2eePublicKey)) {
+                            peerE2eePublicKey = profile.e2eePublicKey;
+                        }
+                        updateStatusSubtitle();
+                    }
+
+                    @Override
+                    public void onError(@NonNull String message) {}
+                });
     }
 
     @Override
@@ -392,6 +552,7 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         super.onPause();
         handler.removeCallbacks(stopLocalTypingRunnable);
         handler.removeCallbacks(clearRemoteTypingRunnable);
+        handler.removeCallbacks(presenceRefreshRunnable);
         ZegoChatClient zego = ZegoChatClient.getInstance(this);
         if (sentTyping) {
             sentTyping = false;
@@ -402,7 +563,14 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
             realtimeClient.disconnect();
         }
         zego.setConversationListener(null, null, null);
-        HiddenChatRepository.getInstance(this).updatePresence(this, false);
+        HiddenChatRepository repo = HiddenChatRepository.getInstance(this);
+        String autoDeleteMode = new com.amstudio.upmart.chat.security.HiddenChatLockManager(this).getAutoDeleteMode();
+        if (isFinishing()
+                && com.amstudio.upmart.chat.security.HiddenChatLockManager.AUTO_DELETE_AFTER_SEEN.equals(autoDeleteMode)
+                && adapter != null) {
+            repo.purgeSeenMessagesOnExit(this, conversationId, peerUserId, adapter.getMessagesSnapshot());
+        }
+        repo.updatePresence(this, false);
     }
 
     @Override
@@ -454,16 +622,17 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                 if (realtimeClient == null) {
                     realtimeClient = new SupabaseRealtimeClient();
                 }
-                realtimeClient.connectForConversation(rawJwt, userId, conversationId, new SupabaseRealtimeClient.ConversationListener() {
+                realtimeClient.connectForConversation(rawJwt, userId, conversationId, peerUserId, new SupabaseRealtimeClient.ConversationListener() {
                     @Override
                     public void onMessageInserted(@NonNull ChatMessage message) {
                         if (isFinishing() || isDestroyed()) return;
+                        currentUserId = userId;
                         HiddenChatRepository repo = HiddenChatRepository.getInstance(HiddenChatConversationActivity.this);
-                        repo.decryptSingleMessageInPlace(HiddenChatConversationActivity.this, currentUserId, message);
+                        repo.decryptSingleMessageInPlace(HiddenChatConversationActivity.this, userId, message);
                         tvEmpty.setVisibility(View.GONE);
                         adapter.addOrUpdateMessage(message);
                         rvMessages.smoothScrollToPosition(Math.max(0, adapter.getItemCount() - 1));
-                        if (!currentUserId.equals(message.senderId)) {
+                        if (!userId.equals(message.senderId)) {
                             repo.markRead(HiddenChatConversationActivity.this, conversationId, peerUserId);
                         }
                         updateBottomControlsUi();
@@ -472,8 +641,9 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     @Override
                     public void onMessageUpdated(@NonNull ChatMessage message) {
                         if (isFinishing() || isDestroyed()) return;
+                        currentUserId = userId;
                         HiddenChatRepository.getInstance(HiddenChatConversationActivity.this)
-                                .decryptSingleMessageInPlace(HiddenChatConversationActivity.this, currentUserId, message);
+                                .decryptSingleMessageInPlace(HiddenChatConversationActivity.this, userId, message);
                         adapter.addOrUpdateMessage(message);
                     }
 
@@ -492,7 +662,21 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     public void onRequestStatusChanged(@NonNull String status) {
                         if (isFinishing() || isDestroyed()) return;
                         requestStatus = status;
+                        if ("declined".equalsIgnoreCase(status)) {
+                            adapter.wipeAllFromMemory();
+                            tvEmpty.setVisibility(View.VISIBLE);
+                        }
                         updateBottomControlsUi();
+                    }
+
+                    @Override
+                    public void onPeerPresenceChanged(boolean isOnline, @Nullable String lastSeen) {
+                        if (isFinishing() || isDestroyed()) return;
+                        peerIsOnline = isOnline;
+                        if (!TextUtils.isEmpty(lastSeen)) {
+                            peerLastSeen = lastSeen;
+                        }
+                        updateStatusSubtitle();
                     }
 
                     @Override
@@ -551,6 +735,10 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     public void onRequestStatusChanged(@NonNull String status) {
                         if (isFinishing() || isDestroyed()) return;
                         requestStatus = status;
+                        if ("declined".equalsIgnoreCase(status)) {
+                            adapter.wipeAllFromMemory();
+                            tvEmpty.setVisibility(View.VISIBLE);
+                        }
                         updateBottomControlsUi();
                     }
                 });
@@ -580,6 +768,7 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
     }
 
     private void sendText() {
+        if (!canSendRightNow() || isSendingMessage) return;
         String text = etMessage.getText() != null ? etMessage.getText().toString().trim() : "";
         android.util.Log.d("UPmartChat", "sendText clicked textLen=" + text.length()
                 + " peerPubPresent=" + !TextUtils.isEmpty(peerE2eePublicKey));
@@ -615,6 +804,8 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
             return;
         }
 
+        isSendingMessage = true;
+        btnSend.setEnabled(false);
         etMessage.setText("");
         if (sentTyping) {
             sentTyping = false;
@@ -628,29 +819,37 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(ChatMessage msg) {
                         if (isFinishing() || isDestroyed()) return;
+                        isSendingMessage = false;
+                        btnSend.setEnabled(true);
                         android.util.Log.d("UPmartChat", "sendEncryptedTextMessage SUCCESS msgId=" + msg.id);
                         tvEmpty.setVisibility(View.GONE);
                         adapter.addOrUpdateMessage(msg);
                         rvMessages.smoothScrollToPosition(Math.max(0, adapter.getItemCount() - 1));
+                        refreshRequestState();
                         updateBottomControlsUi();
                     }
 
                     @Override
                     public void onError(@NonNull String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        isSendingMessage = false;
+                        btnSend.setEnabled(true);
                         android.util.Log.e("UPmartChat", "sendEncryptedTextMessage ERROR: " + message);
                         etMessage.setText(text);
                         etMessage.setSelection(text.length());
+                        refreshRequestState();
                         Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_LONG).show();
                     }
                 });
     }
 
     private void uploadAndSendPhoto(@NonNull Uri uri) {
+        if (!canSendRightNow() || isSendingMessage) return;
         if (TextUtils.isEmpty(peerE2eePublicKey)) {
             Toast.makeText(this, "Recipient hasn't activated E2EE keys yet.", Toast.LENGTH_SHORT).show();
             return;
         }
+        isSendingMessage = true;
         setMediaUploading(true);
         HiddenChatRepository.getInstance(this).uploadAndSendEncryptedImage(
                 this, conversationId, peerUserId, peerE2eePublicKey, uri,
@@ -658,17 +857,21 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     @Override
                     public void onSuccess(ChatMessage msg) {
                         if (isFinishing() || isDestroyed()) return;
+                        isSendingMessage = false;
                         setMediaUploading(false);
                         tvEmpty.setVisibility(View.GONE);
                         adapter.addOrUpdateMessage(msg);
                         rvMessages.smoothScrollToPosition(Math.max(0, adapter.getItemCount() - 1));
+                        refreshRequestState();
                         updateBottomControlsUi();
                     }
 
                     @Override
                     public void onError(@NonNull String message) {
                         if (isFinishing() || isDestroyed()) return;
+                        isSendingMessage = false;
                         setMediaUploading(false);
+                        refreshRequestState();
                         Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_LONG).show();
                     }
                 });
@@ -685,27 +888,58 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                 && "text".equalsIgnoreCase(msg.messageType) && !TextUtils.isEmpty(msg.content);
         boolean canDeleteForAll = isMine && !msg.deletedForEveryone;
 
-        java.util.List<String> options = new java.util.ArrayList<>();
-        if (canCopy) options.add("Copy text");
-        options.add("Delete for me");
-        if (canDeleteForAll) options.add("Delete for everyone");
+        View sheetView = getLayoutInflater().inflate(R.layout.sheet_hidden_chat_message_actions, null);
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        sheet.setContentView(sheetView);
+        if (sheet.getWindow() != null) {
+            sheet.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet)
+                    .setBackgroundResource(android.R.color.transparent);
+        }
 
-        new AlertDialog.Builder(this)
-                .setItems(options.toArray(new String[0]), (d, which) -> {
-                    String chosen = options.get(which);
-                    if ("Copy text".equals(chosen)) {
-                        ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                        if (cm != null) {
-                            cm.setPrimaryClip(ClipData.newPlainText("Message", msg.content));
-                            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
-                        }
-                    } else if ("Delete for me".equals(chosen)) {
-                        deleteForMe(msg);
-                    } else if ("Delete for everyone".equals(chosen)) {
-                        deleteForEveryone(msg);
-                    }
-                })
-                .show();
+        TextView tvPreview = sheetView.findViewById(R.id.tv_action_msg_preview);
+        TextView tvTime = sheetView.findViewById(R.id.tv_action_msg_time);
+        View rowCopy = sheetView.findViewById(R.id.action_copy_text);
+        View divCopy = sheetView.findViewById(R.id.divider_copy);
+        View rowDeleteMe = sheetView.findViewById(R.id.action_delete_for_me);
+        View divDeleteAll = sheetView.findViewById(R.id.divider_delete_all);
+        View rowDeleteAll = sheetView.findViewById(R.id.action_delete_for_everyone);
+
+        if ("image".equalsIgnoreCase(msg.messageType)) {
+            tvPreview.setText("Photo");
+        } else if (msg.deletedForEveryone) {
+            tvPreview.setText("Deleted message");
+        } else if (!TextUtils.isEmpty(msg.content)) {
+            tvPreview.setText(msg.content);
+        } else {
+            tvPreview.setText("Message");
+        }
+        tvTime.setText(HiddenChatTimeUtils.formatMessageTime(msg.createdAt));
+
+        rowCopy.setVisibility(canCopy ? View.VISIBLE : View.GONE);
+        divCopy.setVisibility(canCopy ? View.VISIBLE : View.GONE);
+        rowDeleteAll.setVisibility(canDeleteForAll ? View.VISIBLE : View.GONE);
+        divDeleteAll.setVisibility(canDeleteForAll ? View.VISIBLE : View.GONE);
+
+        rowCopy.setOnClickListener(v -> {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && !TextUtils.isEmpty(msg.content)) {
+                cm.setPrimaryClip(ClipData.newPlainText("Message", msg.content));
+                Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show();
+            }
+            sheet.dismiss();
+        });
+
+        rowDeleteMe.setOnClickListener(v -> {
+            sheet.dismiss();
+            deleteForMe(msg);
+        });
+
+        rowDeleteAll.setOnClickListener(v -> {
+            sheet.dismiss();
+            deleteForEveryone(msg);
+        });
+
+        sheet.show();
     }
 
     private void deleteForMe(@NonNull ChatMessage msg) {
@@ -715,6 +949,7 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     public void onSuccess(Void data) {
                         if (!isFinishing() && !isDestroyed()) {
                             adapter.removeMessageById(msg.id);
+                            tvEmpty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
                         }
                     }
 
@@ -732,7 +967,8 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
                     public void onSuccess(Void data) {
                         if (!isFinishing() && !isDestroyed()) {
                             adapter.removeMessageById(msg.id);
-                            Toast.makeText(HiddenChatConversationActivity.this, "Message permanently deleted", Toast.LENGTH_SHORT).show();
+                            tvEmpty.setVisibility(adapter.getItemCount() == 0 ? View.VISIBLE : View.GONE);
+                            Toast.makeText(HiddenChatConversationActivity.this, "Message deleted", Toast.LENGTH_SHORT).show();
                         }
                     }
 
@@ -745,12 +981,16 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
 
     private void showChatMenu(@NonNull View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
-        menu.getMenu().add(0, 1, 0, isBlockedByMe ? "Unblock @" + peerUsername : "Block @" + peerUsername);
-        menu.getMenu().add(0, 2, 1, "Report @" + peerUsername);
+        menu.getMenu().add(0, 3, 0, "Clear chat");
+        menu.getMenu().add(0, 1, 1, isBlockedByMe ? "Unblock @" + peerUsername : "Block @" + peerUsername);
+        menu.getMenu().add(0, 2, 2, "Report @" + peerUsername);
 
         menu.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
-            if (id == 1) {
+            if (id == 3) {
+                confirmClearChat();
+                return true;
+            } else if (id == 1) {
                 if (isBlockedByMe) unblockPeer();
                 else confirmBlockPeer();
                 return true;
@@ -763,26 +1003,91 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
         menu.show();
     }
 
-    private void confirmBlockPeer() {
-        new AlertDialog.Builder(this)
-                .setTitle("Block @" + peerUsername + "?")
-                .setMessage("Blocked users cannot send you messages or see your online status.")
-                .setPositiveButton("Block", (d, w) -> HiddenChatRepository.getInstance(this)
-                        .blockUser(this, peerUserId, new HiddenChatRepository.ResultCallback<>() {
-                            @Override
-                            public void onSuccess(Void data) {
-                                isBlockedByMe = true;
-                                updateBottomControlsUi();
-                                Toast.makeText(HiddenChatConversationActivity.this, "Blocked @" + peerUsername, Toast.LENGTH_SHORT).show();
-                            }
+    private void confirmClearChat() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_hidden_chat_confirm, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
 
-                            @Override
-                            public void onError(@NonNull String message) {
-                                Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
-                            }
-                        }))
-                .setNegativeButton("Cancel", null)
-                .show();
+        ImageView ivIcon = dialogView.findViewById(R.id.iv_confirm_icon);
+        TextView tvTitle = dialogView.findViewById(R.id.tv_confirm_title);
+        TextView tvMessage = dialogView.findViewById(R.id.tv_confirm_message);
+        MaterialButton btnCancel = dialogView.findViewById(R.id.btn_confirm_cancel);
+        MaterialButton btnPositive = dialogView.findViewById(R.id.btn_confirm_positive);
+
+        if (ivIcon != null) {
+            ivIcon.setImageResource(R.drawable.ic_chat_delete);
+        }
+        tvTitle.setText("Clear entire chat?");
+        tvMessage.setText("All messages and photos in this chat will be permanently deleted.");
+        btnPositive.setText("Clear Chat");
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnPositive.setOnClickListener(v -> {
+            dialog.dismiss();
+            HiddenChatRepository.getInstance(this).purgeAllConversationMessages(
+                    this, conversationId, peerUserId,
+                    new HiddenChatRepository.ResultCallback<>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            if (isFinishing() || isDestroyed()) return;
+                            adapter.wipeAllFromMemory();
+                            tvEmpty.setVisibility(View.VISIBLE);
+                            Toast.makeText(HiddenChatConversationActivity.this, "Chat cleared", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(@NonNull String message) {
+                            if (isFinishing() || isDestroyed()) return;
+                            Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
+
+        dialog.show();
+    }
+
+    private void confirmBlockPeer() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_hidden_chat_confirm, null);
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(dialogView)
+                .create();
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+
+        TextView tvTitle = dialogView.findViewById(R.id.tv_confirm_title);
+        TextView tvMessage = dialogView.findViewById(R.id.tv_confirm_message);
+        MaterialButton btnCancel = dialogView.findViewById(R.id.btn_confirm_cancel);
+        MaterialButton btnPositive = dialogView.findViewById(R.id.btn_confirm_positive);
+
+        tvTitle.setText("Block @" + peerUsername + "?");
+        tvMessage.setText("Blocked users cannot send you messages or see your online status.");
+        btnPositive.setText("Block");
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+        btnPositive.setOnClickListener(v -> {
+            dialog.dismiss();
+            HiddenChatRepository.getInstance(this)
+                    .blockUser(this, peerUserId, new HiddenChatRepository.ResultCallback<>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            isBlockedByMe = true;
+                            updateBottomControlsUi();
+                            Toast.makeText(HiddenChatConversationActivity.this, "Blocked @" + peerUsername, Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(@NonNull String message) {
+                            Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
+
+        dialog.show();
     }
 
     private void unblockPeer() {
@@ -803,31 +1108,40 @@ public class HiddenChatConversationActivity extends AppCompatActivity {
     }
 
     private void showReportPeerDialog() {
-        String[] reasons = new String[]{
-                "Spam or unwanted messages",
-                "Harassment or abuse",
-                "Impersonation",
-                "Inappropriate content"
-        };
-        final int[] selected = {0};
-        new AlertDialog.Builder(this)
-                .setTitle("Report @" + peerUsername)
-                .setSingleChoiceItems(reasons, 0, (d, which) -> selected[0] = which)
-                .setPositiveButton("Submit Report", (d, w) -> HiddenChatRepository.getInstance(this)
-                        .reportUser(this, peerUserId, conversationId, null, reasons[selected[0]], "",
-                                new HiddenChatRepository.ResultCallback<>() {
-                                    @Override
-                                    public void onSuccess(Void data) {
-                                        Toast.makeText(HiddenChatConversationActivity.this,
-                                                "Report submitted. Thank you.", Toast.LENGTH_SHORT).show();
-                                    }
+        View sheetView = getLayoutInflater().inflate(R.layout.sheet_hidden_chat_report, null);
+        BottomSheetDialog sheet = new BottomSheetDialog(this);
+        sheet.setContentView(sheetView);
+        if (sheet.getWindow() != null) {
+            sheet.getWindow().findViewById(com.google.android.material.R.id.design_bottom_sheet)
+                    .setBackgroundResource(android.R.color.transparent);
+        }
 
-                                    @Override
-                                    public void onError(@NonNull String message) {
-                                        Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
-                                    }
-                                }))
-                .setNegativeButton("Cancel", null)
-                .show();
+        TextView tvTitle = sheetView.findViewById(R.id.tv_report_title);
+        android.widget.RadioGroup rgReasons = sheetView.findViewById(R.id.rg_report_reasons);
+        MaterialButton btnSubmit = sheetView.findViewById(R.id.btn_submit_report);
+
+        tvTitle.setText("Report @" + peerUsername);
+        btnSubmit.setOnClickListener(v -> {
+            int checkedId = rgReasons.getCheckedRadioButtonId();
+            android.widget.RadioButton rb = sheetView.findViewById(checkedId);
+            String reason = rb != null ? rb.getText().toString() : "Spam or unwanted messages";
+            sheet.dismiss();
+            HiddenChatRepository.getInstance(this).reportUser(
+                    this, peerUserId, conversationId, null, reason, "",
+                    new HiddenChatRepository.ResultCallback<>() {
+                        @Override
+                        public void onSuccess(Void data) {
+                            Toast.makeText(HiddenChatConversationActivity.this,
+                                    "Report submitted. Thank you.", Toast.LENGTH_SHORT).show();
+                        }
+
+                        @Override
+                        public void onError(@NonNull String message) {
+                            Toast.makeText(HiddenChatConversationActivity.this, message, Toast.LENGTH_SHORT).show();
+                        }
+                    });
+        });
+
+        sheet.show();
     }
 }

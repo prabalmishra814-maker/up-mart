@@ -146,7 +146,6 @@ public class SessionManager {
         editor.clear();
         editor.apply();
         new com.amstudio.upmart.chat.security.HiddenChatLockManager(context).clearAllOnLogout();
-        new com.amstudio.upmart.chat.security.HiddenChatE2EEKeyManager(context).clearAllOnLogout();
         com.amstudio.upmart.chat.api.HiddenChatRepository.getInstance(context).clearCache();
         com.amstudio.upmart.chat.api.ZegoChatClient.getInstance(context).logout();
     }

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="156dp"
+    android:height="136dp"
+    android:viewportWidth="156"
+    android:viewportHeight="136">
+
+    <!-- Soft warm glow behind cart -->
+    <path
+        android:fillColor="#26FFFFFF"
+        android:pathData="M78,72 m-56,0 a56,48 0,1 0,112 0 a56,48 0,1 0,-112 0" />
+
+    <!-- Ground shadow -->
+    <path
+        android:fillColor="#307A0604"
+        android:pathData="M34,119 a48,6 0,1 0,96 0 a48,6 0,1 0,-96 0" />
+
+    <!-- Groceries inside cart: Broccoli / Greens -->
+    <path
+        android:fillColor="#16A34A"
+        android:pathData="M24,45 C18,35 23,22 33,24 C37,16 49,17 51,27 C57,25 62,33 58,43 Z" />
+    <path
+        android:fillColor="#22C55E"
+        android:pathData="M28,44 C24,36 28,28 36,30 C39,24 46,26 48,34 C53,34 55,40 52,45 Z" />
+
+    <!-- Blue snack bag -->
+    <path
+        android:fillColor="#1D4ED8"
+        android:pathData="M43,24 L67,20 L71,52 L47,56 Z" />
+    <path
+        android:fillColor="#60A5FA"
+        android:pathData="M47,30 L64,27 L66,42 L49,45 Z" />
+
+    <!-- Yellow cereal/chips box -->
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M65,24 L91,21 L93,56 L67,58 Z" />
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M71,32 L86,30 L87,42 L72,44 Z" />
+
+    <!-- Milk/Juice carton -->
+    <path
+        android:fillColor="#F8FAFC"
+        android:pathData="M88,26 L108,26 L108,58 L88,58 Z" />
+    <path
+        android:fillColor="#38BDF8"
+        android:pathData="M88,26 L98,18 L108,26 Z" />
+    <path
+        android:fillColor="#0284C7"
+        android:pathData="M91,35 L105,35 L105,47 L91,47 Z" />
+
+    <!-- Fresh red apples & oranges -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M34,53 m-8.5,0 a8.5,8.5 0,1 0,17 0 a8.5,8.5 0,1 0,-17 0" />
+    <path
+        android:fillColor="#FB923C"
+        android:pathData="M53,55 m-8,0 a8,8 0,1 0,16 0 a8,8 0,1 0,-16 0" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M74,56 m-7,0 a7,7 0,1 0,14 0 a7,7 0,1 0,-14 0" />
+
+    <!-- Glossy Red Metal Shopping Cart Frame & Handle -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M112,24 L125,20"
+        android:strokeColor="#B91C1C"
+        android:strokeLineCap="round"
+        android:strokeWidth="5" />
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M110,25 L100,82 L32,82 L19,45 L106,45"
+        android:strokeColor="#DC2626"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4.2" />
+
+    <!-- Cart Wire Grid -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M24,57 L104,57 M28,69 L102,69 M38,45 L43,82 M55,45 L58,82 M73,45 L74,82 M90,45 L88,82"
+        android:strokeColor="#EF4444"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.1" />
+
+    <!-- Cart Lower Base & Front Support -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M100,82 L96,98 L33,98"
+        android:strokeColor="#B91C1C"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="4" />
+
+    <!-- Cart Wheels -->
+    <path
+        android:fillColor="#1F2937"
+        android:pathData="M42,107 m-7,0 a7,7 0,1 0,14 0 a7,7 0,1 0,-14 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M42,107 m-2.8,0 a2.8,2.8 0,1 0,5.6 0 a2.8,2.8 0,1 0,-5.6 0" />
+
+    <path
+        android:fillColor="#1F2937"
+        android:pathData="M90,107 m-7,0 a7,7 0,1 0,14 0 a7,7 0,1 0,-14 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M90,107 m-2.8,0 a2.8,2.8 0,1 0,5.6 0 a2.8,2.8 0,1 0,-5.6 0" />
+
+    <!-- Hanging Red "UP Mart" Tag on Right -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M116,25 L125,36"
+        android:strokeColor="#FDE047"
+        android:strokeLineCap="round"
+        android:strokeWidth="2" />
+    <path android:pathData="M110,36 L142,36 C145.3,36 148,38.7 148,42 L148,79 C148,82.3 145.3,85 142,85 L110,85 C106.7,85 104,82.3 104,79 L104,42 C104,38.7 106.7,36 110,36 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="148"
+                android:endY="85"
+                android:startX="104"
+                android:startY="36"
+                android:type="linear">
+                <item android:color="#EF4444" android:offset="0.0" />
+                <item android:color="#991B1B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <!-- Tag Hole -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M126,42 m-2.2,0 a2.2,2.2 0,1 0,4.4 0 a2.2,2.2 0,1 0,-4.4 0" />
+    <!-- Crisp "UP" on Tag -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M113,50 L116,50 L116,59 C116,60.8 117,61.8 118.8,61.8 C120.6,61.8 121.6,60.8 121.6,59 L121.6,50 L124.6,50 L124.6,59.2 C124.6,62.4 122.2,64.4 118.8,64.4 C115.4,64.4 113,62.4 113,59.2 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M128,50 L134,50 C137,50 139,51.7 139,54.4 C139,57.1 137,58.8 134,58.8 L131,58.8 L131,64.2 L128,64.2 Z M131,52.5 L131,56.3 L133.6,56.3 C135,56.3 135.8,55.6 135.8,54.4 C135.8,53.2 135,52.5 133.6,52.5 Z" />
+    <!-- Smile curve on Tag -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M114,72 Q126,79 138,72"
+        android:strokeColor="#FFFFFF"
+        android:strokeLineCap="round"
+        android:strokeWidth="2.4" />
+
+</vector>

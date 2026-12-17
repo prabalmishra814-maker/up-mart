@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Soft Warm Cream-Rose Background -->
+    <path
+        android:fillColor="#FFF3EC"
+        android:pathData="M0,0 L96,0 L96,96 L0,96 Z" />
+
+    <!-- Shadow -->
+    <path
+        android:fillColor="#1A7C2D12"
+        android:pathData="M48,79 m-24,0 a24,4.5 0,1 0,48 0 a24,4.5 0,1 0,-48 0" />
+
+    <!-- Yellow Chips Bag -->
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M27,20 L69,20 L65,75 L31,75 Z" />
+    <path
+        android:fillColor="#FACC15"
+        android:pathData="M29,22 L67,22 L63.5,73 L32.5,73 Z" />
+
+    <!-- Red Center Badge on Bag -->
+    <path
+        android:fillColor="#DC2626"
+        android:pathData="M48,43 m-14,0 a14,10 0,1 0,28 0 a14,10 0,1 0,-28 0" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M39,41 L57,41 L57,45 L39,45 Z" />
+
+    <!-- Crispy Golden Chips in Front -->
+    <path
+        android:fillColor="#FBBF24"
+        android:pathData="M24,69 m-8,0 a8,5 0,1 0,16 0 a8,5 0,1 0,-16 0" />
+    <path
+        android:fillColor="#F59E0B"
+        android:pathData="M71,69 m-8,0 a8,5 0,1 0,16 0 a8,5 0,1 0,-16 0" />
+    <path
+        android:fillColor="#FDE047"
+        android:pathData="M49,73 m-9,0 a9,5 0,1 0,18 0 a9,5 0,1 0,-18 0" />
+
+</vector>

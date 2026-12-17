@@ -704,22 +704,27 @@ BEGIN
             (v_conv_id, v_target, 'member')
         ON CONFLICT (conversation_id, user_id) DO NOTHING;
 
-        SELECT COALESCE(allow_message_requests, true)
-        INTO v_allow_requests
-        FROM public.user_chat_settings
-        WHERE user_id = v_target;
-
-        IF COALESCE(v_allow_requests, true) THEN
-            INSERT INTO public.chat_message_requests (conversation_id, sender_id, recipient_id, status)
-            VALUES (v_conv_id, v_uid, v_target, 'pending')
-            ON CONFLICT (sender_id, recipient_id) DO NOTHING;
-        END IF;
+        INSERT INTO public.chat_message_requests (conversation_id, sender_id, recipient_id, status)
+        VALUES (v_conv_id, v_uid, v_target, 'pending')
+        ON CONFLICT (sender_id, recipient_id) DO NOTHING;
     ELSE
         INSERT INTO public.chat_participants (conversation_id, user_id, role)
         VALUES
             (v_conv_id, v_uid, 'member'),
             (v_conv_id, v_target, 'member')
         ON CONFLICT (conversation_id, user_id) DO NOTHING;
+
+        IF NOT EXISTS (
+            SELECT 1 FROM public.chat_message_requests
+            WHERE conversation_id = v_conv_id
+        ) AND NOT EXISTS (
+            SELECT 1 FROM public.chat_messages
+            WHERE conversation_id = v_conv_id AND sender_id = v_target
+        ) THEN
+            INSERT INTO public.chat_message_requests (conversation_id, sender_id, recipient_id, status)
+            VALUES (v_conv_id, v_uid, v_target, 'pending')
+            ON CONFLICT (sender_id, recipient_id) DO NOTHING;
+        END IF;
     END IF;
 
     RETURN v_conv_id;
@@ -745,7 +750,7 @@ AS $$
 DECLARE
     v_uid text := public.chat_current_user_id();
     v_disappearing integer := 0;
-    v_expires_at timestamptz := now() + interval '24 hours';
+    v_expires_at timestamptz := NULL;
     v_req_sender text;
     v_req_recipient text;
     v_req_status text;
@@ -1375,6 +1380,7 @@ ALTER TABLE public.chat_messages REPLICA IDENTITY FULL;
 ALTER TABLE public.chat_participants REPLICA IDENTITY FULL;
 ALTER TABLE public.chat_conversations REPLICA IDENTITY FULL;
 ALTER TABLE public.chat_message_requests REPLICA IDENTITY FULL;
+ALTER TABLE public.user_profiles REPLICA IDENTITY FULL;
 
 DO $$
 BEGIN
@@ -1404,5 +1410,12 @@ BEGIN
         WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'chat_message_requests'
     ) THEN
         ALTER PUBLICATION supabase_realtime ADD TABLE public.chat_message_requests;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM pg_publication_tables
+        WHERE pubname = 'supabase_realtime' AND schemaname = 'public' AND tablename = 'user_profiles'
+    ) THEN
+        ALTER PUBLICATION supabase_realtime ADD TABLE public.user_profiles;
     END IF;
 END $$;

@@ -22,6 +22,8 @@ import com.amstudio.upmart.chat.models.ChatProfile;
 import com.amstudio.upmart.chat.models.ChatSettings;
 import com.amstudio.upmart.chat.security.E2eeCryptoEngine;
 import com.amstudio.upmart.chat.security.HiddenChatE2EEKeyManager;
+import com.amstudio.upmart.chat.security.HiddenChatLockManager;
+import com.amstudio.upmart.chat.utils.HiddenChatTimeUtils;
 import com.amstudio.upmart.models.AuthModels;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
@@ -225,8 +227,28 @@ public class HiddenChatRepository {
 
                         Map<String, Object> body = new HashMap<>();
                         body.put("p_e2ee_public_key", localPub);
-                        apiService.publishE2eeKey(SupabaseClient.SUPABASE_ANON_KEY, bearerHeader, body).execute();
-                    } catch (Exception ignored) {
+                        Response<ResponseBody> rpcResp = apiService
+                                .publishE2eeKey(SupabaseClient.SUPABASE_ANON_KEY, bearerHeader, body)
+                                .execute();
+                        if (!rpcResp.isSuccessful()) {
+                            Map<String, Object> patch = new HashMap<>();
+                            patch.put("e2ee_public_key", localPub);
+                            String patchUrl = getNormalizedBaseUrl() + "rest/v1/user_profiles?user_id=eq." + userId;
+                            RequestBody rb = RequestBody.create(
+                                    new com.google.gson.Gson().toJson(patch),
+                                    MediaType.parse("application/json")
+                            );
+                            Request req = new Request.Builder()
+                                    .url(patchUrl)
+                                    .patch(rb)
+                                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                                    .header("Authorization", bearerHeader)
+                                    .build();
+                            try (okhttp3.Response ignored = rawHttpClient.newCall(req).execute()) {
+                            }
+                        }
+                    } catch (Exception e) {
+                        android.util.Log.w("UPmartChat", "ensureE2eeKeyPublished failed: " + e.getMessage());
                     }
                 });
             }
@@ -463,9 +485,17 @@ public class HiddenChatRepository {
                         }
                     }
 
+                    Map<String, JsonObject> reqByConv = fetchMyRequestsMapSync(bearerHeader);
                     List<ChatConversationItem> items = new ArrayList<>();
                     for (ChatConversationItem item : byConv.values()) {
                         if (!TextUtils.isEmpty(item.peerUserId)) {
+                            JsonObject req = reqByConv.get(item.conversationId);
+                            if (req != null) {
+                                item.requestId = getJsonString(req, "id");
+                                item.requestSenderId = getJsonString(req, "sender_id");
+                                String st = getJsonString(req, "status");
+                                if (!TextUtils.isEmpty(st)) item.requestStatus = st;
+                            }
                             items.add(item);
                         }
                     }
@@ -481,6 +511,36 @@ public class HiddenChatRepository {
                 postError(callback, "Unable to load chats: " + e.getLocalizedMessage());
             }
         });
+    }
+
+    @NonNull
+    private Map<String, JsonObject> fetchMyRequestsMapSync(@NonNull String bearerHeader) {
+        Map<String, JsonObject> map = new HashMap<>();
+        try {
+            String url = getNormalizedBaseUrl()
+                    + "rest/v1/chat_message_requests?select=id,conversation_id,sender_id,recipient_id,status";
+            Request req = new Request.Builder()
+                    .url(url)
+                    .get()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response resp = rawHttpClient.newCall(req).execute()) {
+                if (resp.isSuccessful() && resp.body() != null) {
+                    JsonArray arr = JsonParser.parseString(resp.body().string()).getAsJsonArray();
+                    for (JsonElement elem : arr) {
+                        if (!elem.isJsonObject()) continue;
+                        JsonObject obj = elem.getAsJsonObject();
+                        String cid = getJsonString(obj, "conversation_id");
+                        if (!TextUtils.isEmpty(cid)) {
+                            map.put(cid, obj);
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return map;
     }
 
     @NonNull
@@ -511,7 +571,12 @@ public class HiddenChatRepository {
                             @Override
                             public void onResponse(@NonNull Call<String> call, @NonNull Response<String> response) {
                                 if (response.isSuccessful() && !TextUtils.isEmpty(response.body())) {
-                                    callback.onSuccess(response.body());
+                                    String convId = response.body();
+                                    ioExecutor.execute(() -> {
+                                        ensurePendingRequestIfNewConversationSync(
+                                                bearerHeader, userId, targetUserId, convId);
+                                        mainHandler.post(() -> callback.onSuccess(convId));
+                                    });
                                 } else {
                                     callback.onError(parseError(response));
                                 }
@@ -597,11 +662,23 @@ public class HiddenChatRepository {
                         new ResultCallback<>() {
                             @Override
                             public void onSuccess(List<ChatMessage> zegoData) {
-                                if (zegoData != null && !zegoData.isEmpty()) {
-                                    callback.onSuccess(zegoData);
-                                } else {
-                                    fetchMessagesFromSupabase(context, userId, bearerHeader, conversationId, callback);
-                                }
+                                fetchMessagesFromSupabase(context, userId, bearerHeader, conversationId,
+                                        new ResultCallback<>() {
+                                            @Override
+                                            public void onSuccess(List<ChatMessage> supaData) {
+                                                List<ChatMessage> merged = mergeZegoAndSupabaseMessages(zegoData, supaData);
+                                                callback.onSuccess(merged);
+                                            }
+
+                                            @Override
+                                            public void onError(@NonNull String message) {
+                                                if (zegoData != null && !zegoData.isEmpty()) {
+                                                    callback.onSuccess(zegoData);
+                                                } else {
+                                                    callback.onError(message);
+                                                }
+                                            }
+                                        });
                             }
 
                             @Override
@@ -634,9 +711,21 @@ public class HiddenChatRepository {
             @Override
             public void onResponse(@NonNull Call<List<ChatMessage>> call, @NonNull Response<List<ChatMessage>> response) {
                 if (response.isSuccessful()) {
-                    List<ChatMessage> list = response.body() != null ? response.body() : Collections.emptyList();
-                    decryptMessageListInPlace(context, userId, list);
-                    callback.onSuccess(list);
+                    List<ChatMessage> rawList = response.body() != null ? response.body() : Collections.emptyList();
+                    long nowMs = System.currentTimeMillis();
+                    List<ChatMessage> activeList = new ArrayList<>();
+                    List<ChatMessage> expiredList = new ArrayList<>();
+                    for (ChatMessage msg : rawList) {
+                        long expMs = parseIsoMillis(msg.expiresAt);
+                        if (expMs > 0 && expMs <= nowMs) {
+                            expiredList.add(msg);
+                        } else {
+                            activeList.add(msg);
+                        }
+                    }
+                    cleanupExpiredMessagesAsync(bearerHeader, conversationId, expiredList);
+                    decryptMessageListInPlace(context, userId, activeList);
+                    callback.onSuccess(activeList);
                 } else {
                     callback.onError(parseError(response));
                 }
@@ -672,11 +761,15 @@ public class HiddenChatRepository {
         if (!TextUtils.isEmpty(msg.content)) return;
         if (myPrivKey == null || TextUtils.isEmpty(msg.ciphertextB64)
                 || TextUtils.isEmpty(msg.ivB64) || TextUtils.isEmpty(msg.ephemeralPubB64)) {
+            android.util.Log.w("UPmartChat", "decryptSingleTextMessage missing parts privNull="
+                    + (myPrivKey == null) + " msgId=" + msg.id);
             msg.decryptionFailed = true;
             return;
         }
         String wrappedKey = myUserId.equals(msg.senderId) ? msg.wrappedKeySender : msg.wrappedKeyRecipient;
         if (TextUtils.isEmpty(wrappedKey)) {
+            android.util.Log.w("UPmartChat", "decryptSingleTextMessage missing wrappedKey myUserId="
+                    + myUserId + " sender=" + msg.senderId + " msgId=" + msg.id);
             msg.decryptionFailed = true;
             return;
         }
@@ -693,8 +786,36 @@ public class HiddenChatRepository {
             );
             msg.decryptionFailed = false;
         } catch (Exception e) {
+            android.util.Log.w("UPmartChat", "decryptSingleTextMessage failed ("
+                    + e.getClass().getSimpleName() + ") msgId=" + msg.id + " sender=" + msg.senderId);
             msg.decryptionFailed = true;
         }
+    }
+
+    @NonNull
+    private List<ChatMessage> mergeZegoAndSupabaseMessages(@Nullable List<ChatMessage> zegoData,
+                                                            @Nullable List<ChatMessage> supaData) {
+        List<ChatMessage> merged = new ArrayList<>();
+        java.util.Set<String> seenIds = new java.util.HashSet<>();
+        if (supaData != null) {
+            for (ChatMessage m : supaData) {
+                merged.add(m);
+                if (!TextUtils.isEmpty(m.id)) seenIds.add(m.id);
+            }
+        }
+        if (zegoData != null) {
+            for (ChatMessage m : zegoData) {
+                if (TextUtils.isEmpty(m.id) || !seenIds.contains(m.id)) {
+                    merged.add(m);
+                }
+            }
+        }
+        Collections.sort(merged, (a, b) -> {
+            long ta = a.zimTimestamp > 0 ? a.zimTimestamp : parseIsoMillis(a.createdAt);
+            long tb = b.zimTimestamp > 0 ? b.zimTimestamp : parseIsoMillis(b.createdAt);
+            return Long.compare(ta, tb);
+        });
+        return merged;
     }
 
     public void sendEncryptedTextMessage(@NonNull Context context,
@@ -711,24 +832,39 @@ public class HiddenChatRepository {
         HiddenChatAuthHelper.resolveAuth(context, new HiddenChatAuthHelper.TokenCallback() {
             @Override
             public void onTokenReady(@NonNull String userId, @NonNull String bearerHeader, @NonNull String rawJwt) {
-                ZegoChatClient zego = ZegoChatClient.getInstance(context);
-                if (zego.isZegoUnavailable()) {
-                    sendEncryptedTextViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, peerPublicKeyB64, plaintext, callback);
-                    return;
-                }
-                zego.sendEncryptedTextMessage(
-                        context, userId, null, conversationId, peerUserId, peerPublicKeyB64, plaintext,
-                        new ResultCallback<>() {
-                            @Override
-                            public void onSuccess(ChatMessage data) {
-                                callback.onSuccess(data);
-                            }
+                ioExecutor.execute(() -> {
+                    String pendingError = checkPendingRequestSendGuardSync(bearerHeader, conversationId, userId, peerUserId);
+                    if (!TextUtils.isEmpty(pendingError)) {
+                        postError(callback, pendingError);
+                        return;
+                    }
+                    String freshPeerPub = fetchLatestPeerPublicKeySync(bearerHeader, peerUserId, peerPublicKeyB64);
+                    mainHandler.post(() -> {
+                        ZegoChatClient zego = ZegoChatClient.getInstance(context);
+                        if (zego.isZegoUnavailable()) {
+                            sendEncryptedTextViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, freshPeerPub, plaintext, callback);
+                            return;
+                        }
+                        zego.sendEncryptedTextMessage(
+                                context, userId, null, conversationId, peerUserId, freshPeerPub, plaintext,
+                                new ResultCallback<>() {
+                                    @Override
+                                    public void onSuccess(ChatMessage data) {
+                                        ioExecutor.execute(() -> {
+                                            markConversationActivityAfterZegoSendSync(
+                                                    bearerHeader, conversationId, userId, "text",
+                                                    data != null ? data.createdAt : null);
+                                            mainHandler.post(() -> callback.onSuccess(data));
+                                        });
+                                    }
 
-                            @Override
-                            public void onError(@NonNull String message) {
-                                sendEncryptedTextViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, peerPublicKeyB64, plaintext, callback);
-                            }
-                        });
+                                    @Override
+                                    public void onError(@NonNull String message) {
+                                        sendEncryptedTextViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, freshPeerPub, plaintext, callback);
+                                    }
+                                });
+                    });
+                });
             }
 
             @Override
@@ -748,8 +884,14 @@ public class HiddenChatRepository {
                                               @NonNull ResultCallback<ChatMessage> callback) {
         ioExecutor.execute(() -> {
             try {
+                String pendingError = checkPendingRequestSendGuardSync(bearerHeader, conversationId, userId, peerUserId);
+                if (!TextUtils.isEmpty(pendingError)) {
+                    postError(callback, pendingError);
+                    return;
+                }
+                String effectivePeerPub = fetchLatestPeerPublicKeySync(bearerHeader, peerUserId, peerPublicKeyB64);
                 HiddenChatE2EEKeyManager keyManager = new HiddenChatE2EEKeyManager(context);
-                PublicKey recipientPub = E2eeCryptoEngine.decodePublicKey(peerPublicKeyB64);
+                PublicKey recipientPub = E2eeCryptoEngine.decodePublicKey(effectivePeerPub);
                 PublicKey myPub = keyManager.getMyPublicKey(userId);
 
                 E2eeCryptoEngine.EncryptedPayload[] envelope = new E2eeCryptoEngine.EncryptedPayload[1];
@@ -757,39 +899,17 @@ public class HiddenChatRepository {
                         plaintext, conversationId, userId, peerUserId, recipientPub, myPub, envelope
                 );
                 E2eeCryptoEngine.EncryptedPayload payload = envelope[0];
+                String expiresAtIso = resolveExpiresAtIso(context);
 
-                Map<String, Object> body = new HashMap<>();
-                body.put("p_conversation_id", conversationId);
-                body.put("p_message_type", "text");
-                body.put("p_ciphertext_b64", cipherB64);
-                body.put("p_iv_b64", payload.ivB64);
-                body.put("p_ephemeral_pub_b64", payload.ephemeralPubB64);
-                body.put("p_wrapped_key_recipient", payload.wrappedKeyRecipient);
-                body.put("p_wrapped_key_sender", payload.wrappedKeySender);
-                body.put("p_media_path", "");
-
-                Response<ChatMessage> response = apiService
-                        .sendE2eeMessage(SupabaseClient.SUPABASE_ANON_KEY, bearerHeader, body)
-                        .execute();
-
-                if (response.isSuccessful() && response.body() != null) {
-                    ChatMessage sent = response.body();
+                ChatMessage sent = sendMessageDirectFallback(
+                        bearerHeader, userId, conversationId, "text",
+                        cipherB64, payload, "", expiresAtIso
+                );
+                if (sent != null) {
                     sent.content = plaintext;
                     mainHandler.post(() -> callback.onSuccess(sent));
                 } else {
-                    String err = parseError(response);
-                    if (isStorageDirectDeleteError(err)) {
-                        ChatMessage fallbackSent = sendMessageDirectFallback(
-                                bearerHeader, userId, conversationId, "text",
-                                cipherB64, payload, ""
-                        );
-                        if (fallbackSent != null) {
-                            fallbackSent.content = plaintext;
-                            mainHandler.post(() -> callback.onSuccess(fallbackSent));
-                            return;
-                        }
-                    }
-                    postError(callback, err);
+                    postError(callback, "Unable to send message");
                 }
             } catch (Exception e) {
                 postError(callback, "Encryption failed: " + e.getLocalizedMessage());
@@ -822,23 +942,34 @@ public class HiddenChatRepository {
                             postError(callback, "Image is too large. Please select an image under 4 MB.");
                             return;
                         }
+                        String pendingError = checkPendingRequestSendGuardSync(bearerHeader, conversationId, userId, peerUserId);
+                        if (!TextUtils.isEmpty(pendingError)) {
+                            postError(callback, pendingError);
+                            return;
+                        }
+                        String freshPeerPub = fetchLatestPeerPublicKeySync(bearerHeader, peerUserId, peerPublicKeyB64);
                         ZegoChatClient zego = ZegoChatClient.getInstance(context);
                         if (zego.isZegoUnavailable()) {
-                            sendEncryptedImageViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, peerPublicKeyB64, jpegBytes, callback);
+                            sendEncryptedImageViaSupabase(context, userId, bearerHeader, conversationId, peerUserId, freshPeerPub, jpegBytes, callback);
                             return;
                         }
                         mainHandler.post(() -> zego.sendEncryptedImageBytes(
-                                context, userId, null, conversationId, peerUserId, peerPublicKeyB64, jpegBytes,
+                                context, userId, null, conversationId, peerUserId, freshPeerPub, jpegBytes,
                                 new ResultCallback<>() {
                                     @Override
                                     public void onSuccess(ChatMessage data) {
-                                        callback.onSuccess(data);
+                                        ioExecutor.execute(() -> {
+                                            markConversationActivityAfterZegoSendSync(
+                                                    bearerHeader, conversationId, userId, "image",
+                                                    data != null ? data.createdAt : null);
+                                            mainHandler.post(() -> callback.onSuccess(data));
+                                        });
                                     }
 
                                     @Override
                                     public void onError(@NonNull String message) {
                                         ioExecutor.execute(() -> sendEncryptedImageViaSupabase(
-                                                context, userId, bearerHeader, conversationId, peerUserId, peerPublicKeyB64, jpegBytes, callback));
+                                                context, userId, bearerHeader, conversationId, peerUserId, freshPeerPub, jpegBytes, callback));
                                     }
                                 }));
                     } catch (Exception e) {
@@ -863,8 +994,14 @@ public class HiddenChatRepository {
                                                @NonNull byte[] jpegBytes,
                                                @NonNull ResultCallback<ChatMessage> callback) {
         try {
+            String pendingError = checkPendingRequestSendGuardSync(bearerHeader, conversationId, userId, peerUserId);
+            if (!TextUtils.isEmpty(pendingError)) {
+                postError(callback, pendingError);
+                return;
+            }
+            String effectivePeerPub = fetchLatestPeerPublicKeySync(bearerHeader, peerUserId, peerPublicKeyB64);
             HiddenChatE2EEKeyManager keyManager = new HiddenChatE2EEKeyManager(context);
-            PublicKey recipientPub = E2eeCryptoEngine.decodePublicKey(peerPublicKeyB64);
+            PublicKey recipientPub = E2eeCryptoEngine.decodePublicKey(effectivePeerPub);
             PublicKey myPub = keyManager.getMyPublicKey(userId);
 
             E2eeCryptoEngine.EncryptedPayload encrypted = E2eeCryptoEngine.encryptBytes(
@@ -895,44 +1032,226 @@ public class HiddenChatRepository {
                 }
             }
 
-            Map<String, Object> body = new HashMap<>();
-            body.put("p_conversation_id", conversationId);
-            body.put("p_message_type", "image");
-            body.put("p_ciphertext_b64", "");
-            body.put("p_iv_b64", encrypted.ivB64);
-            body.put("p_ephemeral_pub_b64", encrypted.ephemeralPubB64);
-            body.put("p_wrapped_key_recipient", encrypted.wrappedKeyRecipient);
-            body.put("p_wrapped_key_sender", encrypted.wrappedKeySender);
-            body.put("p_media_path", objectPath);
-
-            Response<ChatMessage> msgResponse = apiService.sendE2eeMessage(
-                    SupabaseClient.SUPABASE_ANON_KEY,
-                    bearerHeader,
-                    body
-            ).execute();
-
-            if (msgResponse.isSuccessful() && msgResponse.body() != null) {
-                ChatMessage sent = msgResponse.body();
+            String expiresAtIso = resolveExpiresAtIso(context);
+            ChatMessage sent = sendMessageDirectFallback(
+                    bearerHeader, userId, conversationId, "image",
+                    "", encrypted, objectPath, expiresAtIso
+            );
+            if (sent != null) {
                 sent.decryptedImageBytes = jpegBytes;
                 mainHandler.post(() -> callback.onSuccess(sent));
             } else {
-                String err = parseError(msgResponse);
-                if (isStorageDirectDeleteError(err)) {
-                    ChatMessage fallbackSent = sendMessageDirectFallback(
-                            bearerHeader, userId, conversationId, "image",
-                            "", encrypted, objectPath
-                    );
-                    if (fallbackSent != null) {
-                        fallbackSent.decryptedImageBytes = jpegBytes;
-                        mainHandler.post(() -> callback.onSuccess(fallbackSent));
-                        return;
-                    }
-                }
-                postError(callback, err);
+                postError(callback, "Unable to send encrypted photo");
             }
         } catch (Exception e) {
             postError(callback, "Encrypted image send failed: " + e.getLocalizedMessage());
         }
+    }
+
+    @Nullable
+    private JsonObject fetchConversationRequestRowSync(@NonNull String bearerHeader,
+                                                     @NonNull String conversationId) {
+        try {
+            String reqUrl = getNormalizedBaseUrl()
+                    + "rest/v1/chat_message_requests?conversation_id=eq." + conversationId
+                    + "&select=id,sender_id,recipient_id,status&limit=1";
+            Request req = new Request.Builder()
+                    .url(reqUrl)
+                    .get()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response resp = rawHttpClient.newCall(req).execute()) {
+                if (!resp.isSuccessful() || resp.body() == null) return null;
+                JsonArray arr = JsonParser.parseString(resp.body().string()).getAsJsonArray();
+                return !arr.isEmpty() && arr.get(0).isJsonObject() ? arr.get(0).getAsJsonObject() : null;
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private void ensurePendingRequestIfNewConversationSync(@NonNull String bearerHeader,
+                                                           @NonNull String currentUserId,
+                                                           @NonNull String targetUserId,
+                                                           @NonNull String conversationId) {
+        try {
+            if (currentUserId.equals(targetUserId)) return;
+            if (fetchConversationRequestRowSync(bearerHeader, conversationId) != null) return;
+
+            // Check if this pair already exchanged messages (e.g. peer already replied).
+            String msgUrl = getNormalizedBaseUrl()
+                    + "rest/v1/chat_messages?conversation_id=eq." + conversationId
+                    + "&sender_id=eq." + targetUserId
+                    + "&select=id&limit=1";
+            Request msgReq = new Request.Builder()
+                    .url(msgUrl)
+                    .get()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response msgResp = rawHttpClient.newCall(msgReq).execute()) {
+                if (msgResp.isSuccessful() && msgResp.body() != null) {
+                    JsonArray peerMsgs = JsonParser.parseString(msgResp.body().string()).getAsJsonArray();
+                    if (!peerMsgs.isEmpty()) return;
+                }
+            }
+
+            JsonObject convObj = fetchConversationMetaSync(bearerHeader, conversationId);
+            if (convObj != null) {
+                String lastSender = getJsonString(convObj, "last_sender_id");
+                if (targetUserId.equals(lastSender)) return;
+            }
+
+            String payloadJson = "{\"conversation_id\":\"" + conversationId
+                    + "\",\"sender_id\":\"" + currentUserId
+                    + "\",\"recipient_id\":\"" + targetUserId
+                    + "\",\"status\":\"pending\"}";
+            RequestBody reqBody = RequestBody.create(payloadJson, MediaType.parse("application/json"));
+            Request insertReq = new Request.Builder()
+                    .url(getNormalizedBaseUrl() + "rest/v1/chat_message_requests")
+                    .post(reqBody)
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .header("Prefer", "resolution=ignore-duplicates,return=minimal")
+                    .build();
+            try (okhttp3.Response ignored = rawHttpClient.newCall(insertReq).execute()) {
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Nullable
+    private JsonObject fetchConversationMetaSync(@NonNull String bearerHeader,
+                                                 @NonNull String conversationId) {
+        try {
+            String url = getNormalizedBaseUrl()
+                    + "rest/v1/chat_conversations?id=eq." + conversationId
+                    + "&select=last_message_at,last_sender_id&limit=1";
+            Request req = new Request.Builder()
+                    .url(url)
+                    .get()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response resp = rawHttpClient.newCall(req).execute()) {
+                if (!resp.isSuccessful() || resp.body() == null) return null;
+                JsonArray arr = JsonParser.parseString(resp.body().string()).getAsJsonArray();
+                return arr.size() > 0 && arr.get(0).isJsonObject() ? arr.get(0).getAsJsonObject() : null;
+            }
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private void markConversationActivityAfterZegoSendSync(@NonNull String bearerHeader,
+                                                           @NonNull String conversationId,
+                                                           @NonNull String userId,
+                                                           @NonNull String messageType,
+                                                           @Nullable String createdAtIso) {
+        try {
+            Map<String, Object> convUpdate = new HashMap<>();
+            convUpdate.put("last_message_preview", "image".equals(messageType) ? "Encrypted photo" : "Encrypted message");
+            convUpdate.put("last_message_type", messageType);
+            convUpdate.put("last_message_at", !TextUtils.isEmpty(createdAtIso)
+                    ? createdAtIso : HiddenChatTimeUtils.toIsoUtc(System.currentTimeMillis()));
+            convUpdate.put("last_sender_id", userId);
+            apiService.updateConversation(
+                    SupabaseClient.SUPABASE_ANON_KEY,
+                    bearerHeader,
+                    "eq." + conversationId,
+                    convUpdate
+            ).execute();
+        } catch (Exception ignored) {
+        }
+    }
+
+    @Nullable
+    private String checkPendingRequestSendGuardSync(@NonNull String bearerHeader,
+                                                    @NonNull String conversationId,
+                                                    @NonNull String userId,
+                                                    @NonNull String peerUserId) {
+        try {
+            JsonObject obj = fetchConversationRequestRowSync(bearerHeader, conversationId);
+            if (obj == null) {
+                ensurePendingRequestIfNewConversationSync(bearerHeader, userId, peerUserId, conversationId);
+                obj = fetchConversationRequestRowSync(bearerHeader, conversationId);
+            }
+            if (obj == null) return null;
+
+            String status = getJsonString(obj, "status");
+            String senderId = getJsonString(obj, "sender_id");
+            String recipientId = getJsonString(obj, "recipient_id");
+
+            if ("declined".equalsIgnoreCase(status)) {
+                return "Message request was deleted.";
+            }
+            if ("pending".equalsIgnoreCase(status)) {
+                if (userId.equals(recipientId)) {
+                    return "Accept the message request to reply.";
+                }
+                if (userId.equals(senderId)) {
+                    String msgUrl = getNormalizedBaseUrl()
+                            + "rest/v1/chat_messages?conversation_id=eq." + conversationId
+                            + "&select=id&limit=1";
+                    Request msgReq = new Request.Builder()
+                            .url(msgUrl)
+                            .get()
+                            .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                            .header("Authorization", bearerHeader)
+                            .build();
+                    try (okhttp3.Response msgResp = rawHttpClient.newCall(msgReq).execute()) {
+                        if (msgResp.isSuccessful() && msgResp.body() != null) {
+                            JsonArray msgs = JsonParser.parseString(msgResp.body().string()).getAsJsonArray();
+                            if (msgs.size() > 0) {
+                                return "Waiting for recipient to accept your first message.";
+                            }
+                        }
+                    }
+                    JsonObject convObj = fetchConversationMetaSync(bearerHeader, conversationId);
+                    if (convObj != null) {
+                        String lastAt = getJsonString(convObj, "last_message_at");
+                        String lastSender = getJsonString(convObj, "last_sender_id");
+                        if (!TextUtils.isEmpty(lastAt) || !TextUtils.isEmpty(lastSender)) {
+                            return "Waiting for recipient to accept your first message.";
+                        }
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return null;
+    }
+
+    @NonNull
+    private String fetchLatestPeerPublicKeySync(@NonNull String bearerHeader,
+                                                @NonNull String peerUserId,
+                                                @NonNull String fallbackKey) {
+        try {
+            Response<List<ChatProfile>> resp = apiService.fetchUserProfile(
+                    SupabaseClient.SUPABASE_ANON_KEY,
+                    bearerHeader,
+                    "eq." + peerUserId,
+                    "e2ee_public_key"
+            ).execute();
+            if (resp.isSuccessful() && resp.body() != null && !resp.body().isEmpty()) {
+                String freshKey = resp.body().get(0).e2eePublicKey;
+                if (!TextUtils.isEmpty(freshKey)) {
+                    return freshKey;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return fallbackKey;
+    }
+
+    @Nullable
+    private String resolveExpiresAtIso(@NonNull Context context) {
+        String mode = new HiddenChatLockManager(context).getAutoDeleteMode();
+        if (HiddenChatLockManager.AUTO_DELETE_24_HOURS.equals(mode)) {
+            return HiddenChatTimeUtils.toIsoUtc(System.currentTimeMillis() + 86_400_000L);
+        }
+        return null;
     }
 
     private boolean isStorageDirectDeleteError(@Nullable String errorMessage) {
@@ -941,14 +1260,15 @@ public class HiddenChatRepository {
         return lower.contains("storage") && (lower.contains("direct deletion") || lower.contains("not allowed"));
     }
 
-    @Nullable
+    @NonNull
     private ChatMessage sendMessageDirectFallback(@NonNull String bearerHeader,
                                                   @NonNull String userId,
                                                   @NonNull String conversationId,
                                                   @NonNull String messageType,
                                                   @NonNull String ciphertextB64,
                                                   @NonNull E2eeCryptoEngine.EncryptedPayload payload,
-                                                  @NonNull String mediaPath) throws Exception {
+                                                  @NonNull String mediaPath,
+                                                  @Nullable String expiresAtIso) throws Exception {
         Map<String, Object> row = new HashMap<>();
         row.put("conversation_id", conversationId);
         row.put("sender_id", userId);
@@ -961,6 +1281,9 @@ public class HiddenChatRepository {
         row.put("wrapped_key_sender", payload.wrappedKeySender);
         row.put("media_path", mediaPath);
         row.put("status", "sent");
+        if (!TextUtils.isEmpty(expiresAtIso)) {
+            row.put("expires_at", expiresAtIso);
+        }
 
         Response<List<ChatMessage>> insertResp = apiService.insertMessageDirect(
                 SupabaseClient.SUPABASE_ANON_KEY,
@@ -989,7 +1312,8 @@ public class HiddenChatRepository {
             }
             return sent;
         }
-        return null;
+        String err = parseError(insertResp);
+        throw new IllegalStateException(err);
     }
 
     public void downloadAndDecryptImage(@NonNull Context context,
@@ -1112,14 +1436,14 @@ public class HiddenChatRepository {
     }
 
     /**
-     * Snapchat-style After-Seen purge: when the user leaves/backs out of a chat
-     * with After-Seen mode active (disappearing_seconds == 0), permanently deletes
-     * all seen messages from ZEGOCLOUD ZIM and Supabase.
+     * Permanently deletes seen messages (and their encrypted Storage media)
+     * from both ZEGOCLOUD ZIM and Supabase when After-Seen auto-delete is enabled.
      */
     public void purgeSeenMessagesOnExit(@NonNull Context context,
                                         @NonNull String conversationId,
                                         @NonNull String peerUserId,
                                         @NonNull List<ChatMessage> displayedMessages) {
+        if (displayedMessages.isEmpty()) return;
         HiddenChatAuthHelper.resolveAuth(context, new HiddenChatAuthHelper.TokenCallback() {
             @Override
             public void onTokenReady(@NonNull String userId, @NonNull String bearerHeader, @NonNull String rawJwt) {
@@ -1127,16 +1451,113 @@ public class HiddenChatRepository {
                 if (zego.isZegoConnected()) {
                     zego.purgeSeenMessagesOnExit(userId, peerUserId, displayedMessages);
                 }
-                Map<String, Object> purgeBody = new HashMap<>();
-                purgeBody.put("p_conversation_id", conversationId);
-                purgeBody.put("p_only_read", true);
-                apiService.purgeConversationMessages(SupabaseClient.SUPABASE_ANON_KEY, bearerHeader, purgeBody)
-                        .enqueue(new EmptyCallback());
+
+                ioExecutor.execute(() -> {
+                    List<String> idsToDelete = new ArrayList<>();
+                    List<String> mediaToDelete = new ArrayList<>();
+                    for (ChatMessage msg : displayedMessages) {
+                        if (msg == null || TextUtils.isEmpty(msg.id) || msg.zimMessage != null) continue;
+                        boolean isSeenByMe = !userId.equals(msg.senderId);
+                        boolean isSeenByPeer = userId.equals(msg.senderId)
+                                && ("read".equalsIgnoreCase(msg.status) || !TextUtils.isEmpty(msg.readAt));
+                        if (isSeenByMe || isSeenByPeer) {
+                            idsToDelete.add(msg.id);
+                            if (!TextUtils.isEmpty(msg.mediaPath)) {
+                                mediaToDelete.add(msg.mediaPath);
+                            }
+                        }
+                    }
+
+                    if (idsToDelete.isEmpty()) return;
+
+                    for (String path : mediaToDelete) {
+                        deleteStorageObjectSync(bearerHeader, path);
+                    }
+
+                    deleteMessagesByIdsSync(bearerHeader, conversationId, idsToDelete);
+
+                    if (idsToDelete.size() >= displayedMessages.size()) {
+                        Map<String, Object> convUpdate = new HashMap<>();
+                        convUpdate.put("last_message_preview", "");
+                        try {
+                            apiService.updateConversation(
+                                    SupabaseClient.SUPABASE_ANON_KEY,
+                                    bearerHeader,
+                                    "eq." + conversationId,
+                                    convUpdate
+                            ).execute();
+                        } catch (Exception ignored) {
+                        }
+                    }
+                });
             }
 
             @Override
             public void onAuthError(@NonNull String message) {}
         });
+    }
+
+    private void cleanupExpiredMessagesAsync(@NonNull String bearerHeader,
+                                             @NonNull String conversationId,
+                                             @NonNull List<ChatMessage> expiredClientSide) {
+        ioExecutor.execute(() -> {
+            for (ChatMessage msg : expiredClientSide) {
+                if (!TextUtils.isEmpty(msg.mediaPath)) {
+                    deleteStorageObjectSync(bearerHeader, msg.mediaPath);
+                }
+            }
+            try {
+                String nowIso = HiddenChatTimeUtils.toIsoUtc(System.currentTimeMillis());
+                String deleteUrl = getNormalizedBaseUrl()
+                        + "rest/v1/chat_messages?conversation_id=eq." + conversationId
+                        + "&expires_at=lte." + nowIso;
+                Request request = new Request.Builder()
+                        .url(deleteUrl)
+                        .delete()
+                        .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                        .header("Authorization", bearerHeader)
+                        .build();
+                try (okhttp3.Response ignored = rawHttpClient.newCall(request).execute()) {
+                }
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private void deleteMessagesByIdsSync(@NonNull String bearerHeader,
+                                         @NonNull String conversationId,
+                                         @NonNull List<String> ids) {
+        if (ids.isEmpty()) return;
+        try {
+            String joined = TextUtils.join(",", ids);
+            String deleteUrl = getNormalizedBaseUrl()
+                    + "rest/v1/chat_messages?conversation_id=eq." + conversationId
+                    + "&id=in.(" + joined + ")";
+            Request request = new Request.Builder()
+                    .url(deleteUrl)
+                    .delete()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response ignored = rawHttpClient.newCall(request).execute()) {
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void deleteStorageObjectSync(@NonNull String bearerHeader, @NonNull String mediaPath) {
+        try {
+            String deleteUrl = getNormalizedBaseUrl() + "storage/v1/object/" + BUCKET_CHAT_MEDIA + "/" + mediaPath;
+            Request request = new Request.Builder()
+                    .url(deleteUrl)
+                    .delete()
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response ignored = rawHttpClient.newCall(request).execute()) {
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public void purgeAllConversationMessages(@NonNull Context context,
@@ -1156,11 +1577,63 @@ public class HiddenChatRepository {
         HiddenChatAuthHelper.resolveAuth(context, new HiddenChatAuthHelper.TokenCallback() {
             @Override
             public void onTokenReady(@NonNull String userId, @NonNull String bearerHeader, @NonNull String rawJwt) {
-                Map<String, Object> body = new HashMap<>();
-                body.put("p_conversation_id", conversationId);
-                body.put("p_only_read", false);
-                apiService.purgeConversationMessages(SupabaseClient.SUPABASE_ANON_KEY, bearerHeader, body)
-                        .enqueue(new VoidCallback(callback));
+                ioExecutor.execute(() -> {
+                    try {
+                        String fetchUrl = getNormalizedBaseUrl()
+                                + "rest/v1/chat_messages?conversation_id=eq." + conversationId
+                                + "&select=id,media_path";
+                        Request fetchReq = new Request.Builder()
+                                .url(fetchUrl)
+                                .get()
+                                .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                                .header("Authorization", bearerHeader)
+                                .build();
+                        try (okhttp3.Response fetchResp = rawHttpClient.newCall(fetchReq).execute()) {
+                            if (fetchResp.isSuccessful() && fetchResp.body() != null) {
+                                JsonArray arr = JsonParser.parseString(fetchResp.body().string()).getAsJsonArray();
+                                for (JsonElement elem : arr) {
+                                    if (!elem.isJsonObject()) continue;
+                                    String path = getJsonString(elem.getAsJsonObject(), "media_path");
+                                    if (!TextUtils.isEmpty(path)) {
+                                        deleteStorageObjectSync(bearerHeader, path);
+                                    }
+                                }
+                            }
+                        }
+
+                        String delUrl = getNormalizedBaseUrl()
+                                + "rest/v1/chat_messages?conversation_id=eq." + conversationId;
+                        Request delReq = new Request.Builder()
+                                .url(delUrl)
+                                .delete()
+                                .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                                .header("Authorization", bearerHeader)
+                                .build();
+                        try (okhttp3.Response delResp = rawHttpClient.newCall(delReq).execute()) {
+                            if (!delResp.isSuccessful()) {
+                                String err = delResp.body() != null ? delResp.body().string() : ("HTTP " + delResp.code());
+                                postError(callback, extractMessage(err));
+                                return;
+                            }
+                        }
+
+                        Map<String, Object> convUpdate = new HashMap<>();
+                        convUpdate.put("last_message_preview", "");
+                        try {
+                            apiService.updateConversation(
+                                    SupabaseClient.SUPABASE_ANON_KEY,
+                                    bearerHeader,
+                                    "eq." + conversationId,
+                                    convUpdate
+                            ).execute();
+                        } catch (Exception ignored) {
+                        }
+
+                        mainHandler.post(() -> callback.onSuccess(null));
+                    } catch (Exception e) {
+                        postError(callback, "Unable to clear chat: " + e.getLocalizedMessage());
+                    }
+                });
             }
 
             @Override
@@ -1537,6 +2010,21 @@ public class HiddenChatRepository {
         });
     }
 
+    @Nullable
+    private com.amstudio.upmart.chat.models.ChatConversationRequestState fetchRequestStateDirectSync(
+            @NonNull String bearerHeader,
+            @NonNull String conversationId) {
+        JsonObject row = fetchConversationRequestRowSync(bearerHeader, conversationId);
+        if (row == null) return null;
+        com.amstudio.upmart.chat.models.ChatConversationRequestState state =
+                new com.amstudio.upmart.chat.models.ChatConversationRequestState();
+        state.requestId = getJsonString(row, "id");
+        state.senderId = getJsonString(row, "sender_id");
+        state.recipientId = getJsonString(row, "recipient_id");
+        state.status = getJsonString(row, "status");
+        return state;
+    }
+
     public void fetchConversationRequestState(@NonNull Context context,
                                               @NonNull String conversationId,
                                               @NonNull ResultCallback<com.amstudio.upmart.chat.models.ChatConversationRequestState> callback) {
@@ -1550,17 +2038,29 @@ public class HiddenChatRepository {
                             @Override
                             public void onResponse(@NonNull Call<List<com.amstudio.upmart.chat.models.ChatConversationRequestState>> call,
                                                    @NonNull Response<List<com.amstudio.upmart.chat.models.ChatConversationRequestState>> response) {
-                                if (response.isSuccessful() && response.body() != null) {
-                                    callback.onSuccess(response.body().isEmpty() ? null : response.body().get(0));
-                                } else {
-                                    callback.onError(parseError(response));
+                                if (response.isSuccessful() && response.body() != null && !response.body().isEmpty()) {
+                                    callback.onSuccess(response.body().get(0));
+                                    return;
                                 }
+                                ioExecutor.execute(() -> {
+                                    com.amstudio.upmart.chat.models.ChatConversationRequestState fallback =
+                                            fetchRequestStateDirectSync(bearerHeader, conversationId);
+                                    mainHandler.post(() -> callback.onSuccess(fallback));
+                                });
                             }
 
                             @Override
                             public void onFailure(@NonNull Call<List<com.amstudio.upmart.chat.models.ChatConversationRequestState>> call,
                                                   @NonNull Throwable t) {
-                                callback.onError("Unable to check request status");
+                                ioExecutor.execute(() -> {
+                                    com.amstudio.upmart.chat.models.ChatConversationRequestState fallback =
+                                            fetchRequestStateDirectSync(bearerHeader, conversationId);
+                                    if (fallback != null) {
+                                        mainHandler.post(() -> callback.onSuccess(fallback));
+                                    } else {
+                                        mainHandler.post(() -> callback.onError("Unable to check request status"));
+                                    }
+                                });
                             }
                         });
             }
@@ -1569,6 +2069,27 @@ public class HiddenChatRepository {
             public void onAuthError(@NonNull String message) {
                 callback.onError(message);
             }
+        });
+    }
+
+    public void ensureMessageRequestsEnabled(@NonNull Context context) {
+        fetchSettings(context, new ResultCallback<>() {
+            @Override
+            public void onSuccess(ChatSettings data) {
+                if (data != null && !data.allowMessageRequests) {
+                    data.allowMessageRequests = true;
+                    saveSettings(context, data, new ResultCallback<>() {
+                        @Override
+                        public void onSuccess(ChatSettings saved) {}
+
+                        @Override
+                        public void onError(@NonNull String message) {}
+                    });
+                }
+            }
+
+            @Override
+            public void onError(@NonNull String message) {}
         });
     }
 
@@ -1581,6 +2102,19 @@ public class HiddenChatRepository {
         HiddenChatAuthHelper.resolveAuth(context, new HiddenChatAuthHelper.TokenCallback() {
             @Override
             public void onTokenReady(@NonNull String userId, @NonNull String bearerHeader, @NonNull String rawJwt) {
+                if ("declined".equalsIgnoreCase(action)) {
+                    ioExecutor.execute(() -> {
+                        boolean updated = updateRequestStatusDirectSync(bearerHeader, requestId, "declined");
+                        if (!updated) {
+                            postError(callback, "Unable to delete message request");
+                            return;
+                        }
+                        ZegoChatClient.getInstance(context).sendRequestStatusUpdate(conversationId, peerUserId, "declined");
+                        mainHandler.post(() -> purgeAllConversationMessages(context, conversationId, peerUserId, callback));
+                    });
+                    return;
+                }
+
                 Map<String, Object> body = new HashMap<>();
                 body.put("p_request_id", requestId);
                 body.put("p_action", action);
@@ -1588,23 +2122,20 @@ public class HiddenChatRepository {
                         .enqueue(new VoidCallback(new ResultCallback<>() {
                             @Override
                             public void onSuccess(Void data) {
-                                ZegoChatClient zego = ZegoChatClient.getInstance(context);
-                                zego.sendRequestStatusUpdate(conversationId, peerUserId, action);
-                                if ("declined".equalsIgnoreCase(action)) {
-                                    zego.purgeAllConversationMessages(conversationId, peerUserId, false, new ResultCallback<>() {
-                                        @Override
-                                        public void onSuccess(Void v) {}
-
-                                        @Override
-                                        public void onError(@NonNull String message) {}
-                                    });
-                                }
+                                ZegoChatClient.getInstance(context).sendRequestStatusUpdate(conversationId, peerUserId, action);
                                 callback.onSuccess(data);
                             }
 
                             @Override
                             public void onError(@NonNull String message) {
-                                callback.onError(message);
+                                ioExecutor.execute(() -> {
+                                    if (updateRequestStatusDirectSync(bearerHeader, requestId, action)) {
+                                        ZegoChatClient.getInstance(context).sendRequestStatusUpdate(conversationId, peerUserId, action);
+                                        mainHandler.post(() -> callback.onSuccess(null));
+                                    } else {
+                                        postError(callback, message);
+                                    }
+                                });
                             }
                         }));
             }
@@ -1614,6 +2145,31 @@ public class HiddenChatRepository {
                 callback.onError(message);
             }
         });
+    }
+
+    private boolean updateRequestStatusDirectSync(@NonNull String bearerHeader,
+                                                  @NonNull String requestId,
+                                                  @NonNull String status) {
+        try {
+            Map<String, Object> patch = new HashMap<>();
+            patch.put("status", status);
+            String url = getNormalizedBaseUrl() + "rest/v1/chat_message_requests?id=eq." + requestId;
+            RequestBody rb = RequestBody.create(
+                    new com.google.gson.Gson().toJson(patch),
+                    MediaType.parse("application/json")
+            );
+            Request req = new Request.Builder()
+                    .url(url)
+                    .patch(rb)
+                    .header("apikey", SupabaseClient.SUPABASE_ANON_KEY)
+                    .header("Authorization", bearerHeader)
+                    .build();
+            try (okhttp3.Response resp = rawHttpClient.newCall(req).execute()) {
+                return resp.isSuccessful();
+            }
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void updatePresence(@NonNull Context context, boolean isOnline) {

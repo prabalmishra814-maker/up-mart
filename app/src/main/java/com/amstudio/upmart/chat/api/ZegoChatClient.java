@@ -1103,12 +1103,16 @@ public class ZegoChatClient {
                         ? inlineCipher
                         : ((ZIMTextMessage) zimMsg).message;
                 if (myPriv == null || TextUtils.isEmpty(wrappedKey)) {
+                    Log.w(TAG, "convertAndDecryptSync missing key privNull=" + (myPriv == null)
+                            + " wrappedEmpty=" + TextUtils.isEmpty(wrappedKey) + " msgId=" + msg.id);
                     msg.decryptionFailed = true;
                 } else {
                     try {
                         msg.content = E2eeCryptoEngine.decryptText(
                                 msg.ciphertextB64, iv, epk, wrappedKey, cid, sid, currentUserId, myPriv);
                     } catch (Exception e) {
+                        Log.w(TAG, "convertAndDecryptSync decrypt failed (" + e.getClass().getSimpleName()
+                                + ") msgId=" + msg.id + " sid=" + sid);
                         msg.decryptionFailed = true;
                     }
                 }

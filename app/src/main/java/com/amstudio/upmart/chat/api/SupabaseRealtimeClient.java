@@ -36,6 +36,7 @@ public class SupabaseRealtimeClient {
         void onTypingChanged(@NonNull String userId, boolean isTyping);
         void onRequestStatusChanged(@NonNull String status);
         void onConnectionStateChanged(boolean connected);
+        default void onPeerPresenceChanged(boolean isOnline, @Nullable String lastSeen) {}
     }
 
     public interface InboxListener {
@@ -50,6 +51,7 @@ public class SupabaseRealtimeClient {
     private WebSocket webSocket;
     private String activeJwt = "";
     private String activeConversationId = "";
+    private String activePeerUserId = "";
     private String currentUserId = "";
     private boolean subscribeInbox = false;
     private boolean isDisposed = false;
@@ -79,9 +81,18 @@ public class SupabaseRealtimeClient {
                                        @NonNull String userId,
                                        @NonNull String conversationId,
                                        @NonNull ConversationListener listener) {
+        connectForConversation(jwt, userId, conversationId, "", listener);
+    }
+
+    public void connectForConversation(@NonNull String jwt,
+                                       @NonNull String userId,
+                                       @NonNull String conversationId,
+                                       @Nullable String peerUserId,
+                                       @NonNull ConversationListener listener) {
         this.activeJwt = jwt;
         this.currentUserId = userId;
         this.activeConversationId = conversationId;
+        this.activePeerUserId = peerUserId != null ? peerUserId : "";
         this.conversationListener = listener;
         this.subscribeInbox = false;
         this.isDisposed = false;
@@ -224,6 +235,15 @@ public class SupabaseRealtimeClient {
         reqFilter.addProperty("filter", "conversation_id=eq." + conversationId);
         pgChanges.add(reqFilter);
 
+        if (!TextUtils.isEmpty(activePeerUserId)) {
+            JsonObject presenceFilter = new JsonObject();
+            presenceFilter.addProperty("event", "UPDATE");
+            presenceFilter.addProperty("schema", "public");
+            presenceFilter.addProperty("table", "user_profiles");
+            presenceFilter.addProperty("filter", "user_id=eq." + activePeerUserId);
+            pgChanges.add(presenceFilter);
+        }
+
         config.add("postgres_changes", pgChanges);
 
         joinPayload.add("config", config);
@@ -253,6 +273,12 @@ public class SupabaseRealtimeClient {
         reqFilter.addProperty("table", "chat_message_requests");
         reqFilter.addProperty("filter", "recipient_id=eq." + currentUserId);
         pgChanges.add(reqFilter);
+
+        JsonObject convFilter = new JsonObject();
+        convFilter.addProperty("event", "UPDATE");
+        convFilter.addProperty("schema", "public");
+        convFilter.addProperty("table", "chat_conversations");
+        pgChanges.add(convFilter);
 
         config.add("postgres_changes", pgChanges);
         joinPayload.add("config", config);
@@ -317,7 +343,22 @@ public class SupabaseRealtimeClient {
                     if (inboxListener != null) {
                         mainHandler.post(() -> inboxListener.onInboxUpdated());
                     }
-                } else if ("chat_participants".equals(table) && inboxListener != null) {
+                } else if ("user_profiles".equals(table) && conversationListener != null) {
+                    JsonObject record = data.has("record") && data.get("record").isJsonObject()
+                            ? data.getAsJsonObject("record") : null;
+                    if (record != null) {
+                        String uid = record.has("user_id") && !record.get("user_id").isJsonNull()
+                                ? record.get("user_id").getAsString() : "";
+                        if (TextUtils.isEmpty(activePeerUserId) || activePeerUserId.equals(uid)) {
+                            boolean online = record.has("is_online") && !record.get("is_online").isJsonNull()
+                                    && record.get("is_online").getAsBoolean();
+                            String lastSeen = record.has("last_seen") && !record.get("last_seen").isJsonNull()
+                                    ? record.get("last_seen").getAsString() : null;
+                            mainHandler.post(() -> conversationListener.onPeerPresenceChanged(online, lastSeen));
+                        }
+                    }
+                } else if (("chat_participants".equals(table) || "chat_conversations".equals(table))
+                        && inboxListener != null) {
                     mainHandler.post(() -> inboxListener.onInboxUpdated());
                 }
             } else if ("broadcast".equals(event) && conversationListener != null) {

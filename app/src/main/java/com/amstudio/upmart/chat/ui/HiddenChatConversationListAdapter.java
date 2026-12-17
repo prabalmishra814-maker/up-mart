@@ -49,7 +49,9 @@ public class HiddenChatConversationListAdapter extends RecyclerView.Adapter<Hidd
         String handle = item.getPeerHandle();
         holder.tvUsername.setText(handle);
 
-        if ("image".equalsIgnoreCase(item.lastMessageType)) {
+        if ("pending".equalsIgnoreCase(item.requestStatus)) {
+            holder.tvPreview.setText("Message request • Waiting for acceptance");
+        } else if ("image".equalsIgnoreCase(item.lastMessageType)) {
             holder.tvPreview.setText("Photo");
         } else if (!TextUtils.isEmpty(item.lastMessagePreview)) {
             holder.tvPreview.setText(item.lastMessagePreview);

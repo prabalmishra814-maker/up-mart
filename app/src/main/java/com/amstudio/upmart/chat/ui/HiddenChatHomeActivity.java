@@ -38,11 +38,11 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
 
     public static final String EXTRA_EXIT_TO_PROFILE = "extra_exit_to_profile";
 
-    private TextView tvMyHandle, tvEmptyTitle, tvEmptySubtitle;
+    private TextView tvMyHandle, tvEmptyTitle, tvEmptySubtitle, tvRequestsCount;
     private TextView tvSearchChatsHeader, tvSearchEmpty;
     private EditText etSearch;
     private ImageButton btnClearSearch;
-    private View layoutEmpty, layoutSearchResults;
+    private View layoutEmpty, layoutSearchResults, cardRequests;
     private ProgressBar pbLoading, pbSearchPeople;
     private SwipeRefreshLayout swipeRefresh;
 
@@ -50,6 +50,8 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
     private HiddenChatConversationListAdapter searchChatsAdapter;
     private HiddenChatUserSearchAdapter searchPeopleAdapter;
     private final List<ChatConversationItem> allConversations = new ArrayList<>();
+    private final List<ChatConversationItem> incomingRequests = new ArrayList<>();
+    private String currentUserId = "";
     private SupabaseRealtimeClient realtimeClient;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable searchRunnable;
@@ -83,15 +85,18 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
         tvMyHandle = findViewById(R.id.tv_my_chat_handle);
         tvEmptyTitle = findViewById(R.id.tv_chats_empty_title);
         tvEmptySubtitle = findViewById(R.id.tv_chats_empty_subtitle);
+        tvRequestsCount = findViewById(R.id.tv_message_requests_count);
         tvSearchChatsHeader = findViewById(R.id.tv_search_chats_header);
         tvSearchEmpty = findViewById(R.id.tv_search_empty);
         etSearch = findViewById(R.id.et_chat_home_search);
         btnClearSearch = findViewById(R.id.btn_clear_home_search);
         layoutEmpty = findViewById(R.id.layout_chats_empty);
         layoutSearchResults = findViewById(R.id.layout_search_results);
+        cardRequests = findViewById(R.id.card_message_requests);
         pbLoading = findViewById(R.id.pb_chats_loading);
         pbSearchPeople = findViewById(R.id.pb_search_people);
         swipeRefresh = findViewById(R.id.swipe_refresh_chats);
+        cardRequests.setOnClickListener(v -> showRequestsPicker());
 
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override
@@ -228,10 +233,12 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
                     return;
                 }
                 profileVerified = true;
+                currentUserId = profile.userId != null ? profile.userId : "";
                 new HiddenChatLockManager(HiddenChatHomeActivity.this)
                         .setCachedUsername(profile.userId, profile.username);
                 HiddenChatRepository repo = HiddenChatRepository.getInstance(HiddenChatHomeActivity.this);
                 repo.ensureE2eeKeyPublished(HiddenChatHomeActivity.this, profile);
+                repo.ensureMessageRequestsEnabled(HiddenChatHomeActivity.this);
                 repo.updatePresence(HiddenChatHomeActivity.this, true);
                 tvMyHandle.setText("@" + profile.username);
                 loadConversations();
@@ -258,12 +265,32 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
                 pbLoading.setVisibility(View.GONE);
                 swipeRefresh.setRefreshing(false);
                 allConversations.clear();
+                incomingRequests.clear();
                 if (data != null) {
                     for (ChatConversationItem item : data) {
-                        if (!"declined".equalsIgnoreCase(item.requestStatus)) {
+                        if ("declined".equalsIgnoreCase(item.requestStatus)) {
+                            continue;
+                        }
+                        boolean isPending = "pending".equalsIgnoreCase(item.requestStatus);
+                        boolean isIncoming = isPending
+                                && !TextUtils.isEmpty(item.requestSenderId)
+                                && !currentUserId.equals(item.requestSenderId);
+                        if (isIncoming) {
+                            if (!TextUtils.isEmpty(item.lastMessageAt)
+                                    || !TextUtils.isEmpty(item.lastMessagePreview)
+                                    || !TextUtils.isEmpty(item.lastSenderId)) {
+                                incomingRequests.add(item);
+                            }
+                        } else {
                             allConversations.add(item);
                         }
                     }
+                }
+                if (incomingRequests.isEmpty()) {
+                    cardRequests.setVisibility(View.GONE);
+                } else {
+                    cardRequests.setVisibility(View.VISIBLE);
+                    tvRequestsCount.setText("Message Requests (" + incomingRequests.size() + ")");
                 }
                 adapter.submitList(allConversations);
                 String q = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
@@ -283,6 +310,24 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
                 updateEmptyState();
             }
         });
+    }
+
+    private void showRequestsPicker() {
+        if (incomingRequests.isEmpty()) return;
+        if (incomingRequests.size() == 1) {
+            openConversation(incomingRequests.get(0));
+            return;
+        }
+        String[] labels = new String[incomingRequests.size()];
+        for (int i = 0; i < incomingRequests.size(); i++) {
+            ChatConversationItem req = incomingRequests.get(i);
+            labels[i] = req.getPeerHandle() + " — Tap to view message";
+        }
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Message Requests")
+                .setItems(labels, (d, which) -> openConversation(incomingRequests.get(which)))
+                .setNegativeButton("Close", null)
+                .show();
     }
 
     private void updateEmptyState() {
@@ -350,6 +395,7 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
                         etSearch.setText("");
                         Intent intent = new Intent(HiddenChatHomeActivity.this, HiddenChatConversationActivity.class);
                         intent.putExtra(HiddenChatConversationActivity.EXTRA_CONVERSATION_ID, conversationId);
+                        intent.putExtra(HiddenChatConversationActivity.EXTRA_CURRENT_USER_ID, currentUserId);
                         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_USER_ID, profile.userId);
                         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_USERNAME, profile.username);
                         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_DISPLAY_NAME, profile.displayName);
@@ -409,6 +455,7 @@ public class HiddenChatHomeActivity extends AppCompatActivity {
     private void openConversation(@NonNull ChatConversationItem item) {
         Intent intent = new Intent(this, HiddenChatConversationActivity.class);
         intent.putExtra(HiddenChatConversationActivity.EXTRA_CONVERSATION_ID, item.conversationId);
+        intent.putExtra(HiddenChatConversationActivity.EXTRA_CURRENT_USER_ID, currentUserId);
         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_USER_ID, item.peerUserId);
         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_USERNAME, item.peerUsername);
         intent.putExtra(HiddenChatConversationActivity.EXTRA_PEER_DISPLAY_NAME, item.peerDisplayName);

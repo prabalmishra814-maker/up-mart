@@ -153,6 +153,93 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- First-Time Message Request Action Bar (Recipient) -->
+    <LinearLayout
+        android:id="@+id/layout_request_action_bar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/chat_surface"
+        android:elevation="6dp"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_request_prompt_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Message Request"
+            android:textColor="@color/chat_text_primary"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_request_prompt_subtitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:text="Accept to start chatting, or delete this request."
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="12.5sp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_decline_request"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:text="Delete"
+                android:textAllCaps="false"
+                android:textColor="@color/chat_danger"
+                android:textStyle="bold"
+                app:cornerRadius="12dp"
+                app:strokeColor="@color/chat_danger_soft" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btn_accept_request"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:text="Accept"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textStyle="bold"
+                app:backgroundTint="@color/chat_accent"
+                app:cornerRadius="12dp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Sender Waiting / Declined Banner -->
+    <LinearLayout
+        android:id="@+id/layout_request_wait_banner"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/chat_surface"
+        android:elevation="4dp"
+        android:gravity="center"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="14dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tv_request_wait_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="Waiting for recipient to accept your message request."
+            android:textColor="@color/chat_text_secondary"
+            android:textSize="13sp" />
+    </LinearLayout>
+
     <!-- Quick Emoji Picker Tray -->
     <LinearLayout
         android:id="@+id/layout_emoji_tray"
@@ -230,16 +317,20 @@
         <FrameLayout
             android:layout_width="42dp"
             android:layout_height="42dp"
-            android:layout_marginStart="4dp">
+            android:layout_marginStart="4dp"
+            android:layout_marginEnd="2dp">
 
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
+            <ImageButton
                 android:id="@+id/btn_send_message"
                 android:layout_width="42dp"
                 android:layout_height="42dp"
+                android:background="@drawable/bg_chat_send_btn"
                 android:contentDescription="Send"
-                app:backgroundTint="@color/chat_accent"
-                app:elevation="0dp"
-                app:fabCustomSize="42dp"
+                android:paddingStart="3dp"
+                android:paddingTop="10dp"
+                android:paddingEnd="1dp"
+                android:paddingBottom="10dp"
+                android:scaleType="centerInside"
                 app:srcCompat="@drawable/ic_chat_send"
                 app:tint="@color/white" />
 

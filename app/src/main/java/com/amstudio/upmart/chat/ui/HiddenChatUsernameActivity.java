@@ -215,7 +215,7 @@ public class HiddenChatUsernameActivity extends AppCompatActivity {
                         if (!isEditMode) {
                             ChatSettings defaults = new ChatSettings();
                             defaults.userId = currentUserId;
-                            defaults.allowMessageRequests = false;
+                            defaults.allowMessageRequests = true;
                             repo.saveSettings(HiddenChatUsernameActivity.this, defaults,
                                     new HiddenChatRepository.ResultCallback<>() {
                                         @Override

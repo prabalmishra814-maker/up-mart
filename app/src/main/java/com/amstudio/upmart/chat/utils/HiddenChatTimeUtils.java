@@ -46,6 +46,12 @@ public class HiddenChatTimeUtils {
         return null;
     }
 
+    public static String toIsoUtc(long epochMs) {
+        SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US);
+        sdf.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return sdf.format(new Date(epochMs));
+    }
+
     public static String formatMessageTime(@Nullable String iso) {
         Date date = parseIso(iso);
         if (date == null) return "";

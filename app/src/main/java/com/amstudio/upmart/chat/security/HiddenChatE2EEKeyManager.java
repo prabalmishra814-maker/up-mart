@@ -40,8 +40,7 @@ public class HiddenChatE2EEKeyManager {
     @NonNull
     public synchronized String getOrCreatePublicKeyBase64(@NonNull String userId) throws Exception {
         String existingPub = prefs.getString(pubPrefKey(userId), "");
-        String existingPriv = prefs.getString(privPrefKey(userId), "");
-        if (!TextUtils.isEmpty(existingPub) && !TextUtils.isEmpty(existingPriv)) {
+        if (!TextUtils.isEmpty(existingPub) && tryDecodePrivateKey(userId) != null) {
             return existingPub;
         }
         return generateAndStoreKeyPair(userId);
@@ -60,12 +59,24 @@ public class HiddenChatE2EEKeyManager {
     @Nullable
     public synchronized PrivateKey getMyPrivateKey(@NonNull String userId) {
         try {
+            PrivateKey existing = tryDecodePrivateKey(userId);
+            if (existing != null) {
+                return existing;
+            }
+            generateAndStoreKeyPair(userId);
+            return tryDecodePrivateKey(userId);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    @Nullable
+    private PrivateKey tryDecodePrivateKey(@NonNull String userId) {
+        try {
             String wrappedB64 = prefs.getString(privPrefKey(userId), "");
             String ivB64 = prefs.getString(privIvPrefKey(userId), "");
             if (TextUtils.isEmpty(wrappedB64) || TextUtils.isEmpty(ivB64)) {
-                generateAndStoreKeyPair(userId);
-                wrappedB64 = prefs.getString(privPrefKey(userId), "");
-                ivB64 = prefs.getString(privIvPrefKey(userId), "");
+                return null;
             }
             SecretKey wrapKey = getOrCreateKeyStoreKey(userId);
             Cipher cipher = Cipher.getInstance(AES_GCM);

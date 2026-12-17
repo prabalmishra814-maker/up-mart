@@ -73,6 +73,49 @@ public class CategoryIconHelper {
         return R.drawable.ic_category;
     }
 
+    /**
+     * Returns rich studio category artwork for CategoryFragment grid and trending cards.
+     */
+    public static int getShowcaseDrawableRes(String categoryName) {
+        if (categoryName == null || categoryName.trim().isEmpty()) {
+            return R.drawable.img_cat_groceries;
+        }
+        String name = categoryName.trim().toLowerCase();
+
+        if (name.contains("fruit") || name.contains("veg")) {
+            return R.drawable.img_cat_fruits_veg;
+        } else if (name.contains("dairy") || name.contains("milk") || name.contains("bakery") || name.contains("cheese")) {
+            return R.drawable.img_cat_dairy_bakery;
+        } else if (name.contains("fast food") || name.contains("burger") || name.contains("pizza") || name.contains("meal")) {
+            return R.drawable.img_cat_fast_food;
+        } else if (name.contains("frozen") || name.contains("ice cream")) {
+            return R.drawable.ic_trend_frozen;
+        } else if (name.contains("beverage") || name.contains("drink") || name.contains("cola") || name.contains("juice")) {
+            return R.drawable.img_trend_beverages;
+        } else if (name.contains("snack") || name.contains("chips") || name.contains("munch")) {
+            return name.contains("beverage") ? R.drawable.img_cat_snacks_bev : R.drawable.ic_trend_snacks;
+        } else if (name.contains("personal") || name.contains("shampoo") || name.contains("bath")) {
+            return R.drawable.img_cat_personal_care;
+        } else if (name.contains("beauty") || name.contains("cosmetic") || name.contains("makeup")) {
+            return R.drawable.img_trend_beauty;
+        } else if (name.contains("clean") || name.contains("household") || name.contains("detergent")) {
+            return R.drawable.img_cat_cleaning;
+        } else if (name.contains("kitchen") || name.contains("home") || name.contains("cook")) {
+            return R.drawable.img_cat_home_kitchen;
+        } else if (name.contains("electr") || name.contains("tech") || name.contains("headphone") || name.contains("mobile")) {
+            return R.drawable.img_cat_electronics;
+        } else if (name.contains("fashion") || name.contains("cloth") || name.contains("apparel") || name.contains("lifestyle")) {
+            return R.drawable.img_cat_fashion;
+        } else if (name.contains("health") || name.contains("med") || name.contains("pharma") || name.contains("wellness")) {
+            return R.drawable.ic_cat_health_med;
+        } else if (name.contains("baby") || name.contains("kid") || name.contains("toy")) {
+            return R.drawable.ic_cat_baby_care;
+        } else if (name.contains("groc") || name.contains("staple") || name.contains("essential")) {
+            return R.drawable.img_cat_groceries;
+        }
+        return R.drawable.img_cat_groceries;
+    }
+
     public static void loadCategoryIcon(ImageView imageView, String imageUrl, String categoryName) {
         if (imageView == null) return;
         Context context = imageView.getContext();

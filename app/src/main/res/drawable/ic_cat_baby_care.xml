@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="96"
+    android:viewportHeight="96">
+
+    <!-- Soft Warm Cream-Pink Background -->
+    <path
+        android:fillColor="#FFF2F0"
+        android:pathData="M0,0 L96,0 L96,96 L0,96 Z" />
+
+    <!-- Soft ground shadow -->
+    <path
+        android:fillColor="#18000000"
+        android:pathData="M48,79 m-32,0 a32,5 0,1 0,64 0 a32,5 0,1 0,-64 0" />
+
+    <!-- Cute Plush Teddy Bear (Left) -->
+    <!-- Ears -->
+    <path android:fillColor="#B46936" android:pathData="M24,25 m-6.5,0 a6.5,6.5 0,1 0,13 0 a6.5,6.5 0,1 0,-13 0" />
+    <path android:fillColor="#E0A579" android:pathData="M24,25 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0" />
+    <path android:fillColor="#B46936" android:pathData="M48,25 m-6.5,0 a6.5,6.5 0,1 0,13 0 a6.5,6.5 0,1 0,-13 0" />
+    <path android:fillColor="#E0A579" android:pathData="M48,25 m-3.5,0 a3.5,3.5 0,1 0,7 0 a3.5,3.5 0,1 0,-7 0" />
+
+    <!-- Body & Legs -->
+    <path android:fillColor="#C67841" android:pathData="M36,59 m-15,0 a15,16 0,1 0,30 0 a15,16 0,1 0,-30 0" />
+    <path android:fillColor="#E5B28B" android:pathData="M36,61 m-8.5,0 a8.5,10 0,1 0,17 0 a8.5,10 0,1 0,-17 0" />
+    <!-- Arms -->
+    <path android:fillColor="#B46936" android:pathData="M19,56 m-6,0 a6,9 0,1 0,12 0 a6,9 0,1 0,-12 0" />
+    <path android:fillColor="#B46936" android:pathData="M53,56 m-6,0 a6,9 0,1 0,12 0 a6,9 0,1 0,-12 0" />
+    <!-- Feet -->
+    <path android:fillColor="#B46936" android:pathData="M24,73 m-6.5,0 a6.5,5.5 0,1 0,13 0 a6.5,5.5 0,1 0,-13 0" />
+    <path android:fillColor="#B46936" android:pathData="M48,73 m-6.5,0 a6.5,5.5 0,1 0,13 0 a6.5,5.5 0,1 0,-13 0" />
+
+    <!-- Head -->
+    <path android:fillColor="#C67841" android:pathData="M36,35 m-14,0 a14,13 0,1 0,28 0 a14,13 0,1 0,-28 0" />
+    <path android:fillColor="#F0CAA8" android:pathData="M36,39 m-6.5,0 a6.5,5.5 0,1 0,13 0 a6.5,5.5 0,1 0,-13 0" />
+    <!-- Eyes & Nose -->
+    <path android:fillColor="#1F2937" android:pathData="M30,33 m-1.8,0 a1.8,1.8 0,1 0,3.6 0 a1.8,1.8 0,1 0,-3.6 0" />
+    <path android:fillColor="#1F2937" android:pathData="M42,33 m-1.8,0 a1.8,1.8 0,1 0,3.6 0 a1.8,1.8 0,1 0,-3.6 0" />
+    <path android:fillColor="#5C2D12" android:pathData="M36,37.5 m-2.6,0 a2.6,1.8 0,1 0,5.2 0 a2.6,1.8 0,1 0,-5.2 0" />
+
+    <!-- Cute Red Bowtie -->
+    <path android:fillColor="#DC2626" android:pathData="M29,48 L36,51 L29,54 Z" />
+    <path android:fillColor="#DC2626" android:pathData="M43,48 L36,51 L43,54 Z" />
+    <path android:fillColor="#EF4444" android:pathData="M36,51 m-2.4,0 a2.4,2.4 0,1 0,4.8 0 a2.4,2.4 0,1 0,-4.8 0" />
+
+    <!-- Baby Milk Feeding Bottle (Right) -->
+    <!-- Nipple -->
+    <path android:fillColor="#FBBF24" android:pathData="M68,26 C68,20 76,20 76,26 L77,31 L67,31 Z" />
+    <!-- Blue Collar -->
+    <path android:fillColor="#38BDF8" android:pathData="M63,31 L81,31 C82.5,31 83.5,32 83.5,33.5 L83.5,38 L60.5,38 L60.5,33.5 C60.5,32 61.5,31 63,31 Z" />
+    <!-- Bottle Body -->
+    <path android:fillColor="#E0F2FE" android:pathData="M62,38 L82,38 L82,73 C82,76.5 79.5,79 76,79 L68,79 C64.5,79 62,76.5 62,73 Z" />
+    <!-- Milk Inside -->
+    <path android:fillColor="#FFFFFF" android:pathData="M63.5,48 L80.5,48 L80.5,72.5 C80.5,75.5 78.5,77.5 75.5,77.5 L68.5,77.5 C65.5,77.5 63.5,75.5 63.5,72.5 Z" />
+    <!-- Measurement Ticks -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M65,53 L70,53 M65,59 L69,59 M65,65 L70,65 M65,71 L69,71"
+        android:strokeColor="#60A5FA"
+        android:strokeLineCap="round"
+        android:strokeWidth="1.5" />
+
+</vector>
