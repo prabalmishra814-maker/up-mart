@@ -32,7 +32,7 @@
     <string name="loading">Loading&#8230;</string>
     <string name="app_version_format">UP Mart • Version %1$s</string>
     <string name="app_version_default">UP Mart • Version 1.0.0</string>
-    <string name="hidden_space_welcome_msg">Welcome to Hidden Space. Here you can chat secretly with any UP Mart user using end-to-end encryption — only you and your recipient can read your messages. Your chats stay completely separate from the normal shopping interface, phone numbers are never shown, and seen messages are automatically deleted.</string>
+
 
     <string-array name="india_states">
         <item>Andaman and Nicobar Islands</item>

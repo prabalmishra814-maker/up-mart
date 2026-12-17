@@ -166,13 +166,6 @@
             android:theme="@style/Theme.UPmart.HiddenChat" />
 
         <activity
-            android:name=".chat.ui.HiddenChatSearchActivity"
-            android:exported="false"
-            android:screenOrientation="portrait"
-            android:theme="@style/Theme.UPmart.HiddenChat"
-            android:windowSoftInputMode="adjustResize" />
-
-        <activity
             android:name=".chat.ui.HiddenChatConversationActivity"
             android:exported="false"
             android:screenOrientation="portrait"
